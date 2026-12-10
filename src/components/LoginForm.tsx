@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../contexts/useAuth';
 import { LogIn, User, Lock } from 'lucide-react';
+
+// Public demo credentials, shown on purpose. The accounts are sandboxed: invite-only
+// project, no self-service profile changes, capped notes, data reset daily.
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
+const DEMO_PASSWORD = 'password';
 
 const TEST_ACCOUNTS = [
   { email: 'admin@acme.test', label: 'Acme Admin', company: 'Acme Corp', role: 'Admin' },
@@ -38,7 +43,7 @@ export function LoginForm() {
     setError('');
 
     try {
-      await signIn(testEmail, 'password');
+      await signIn(testEmail, DEMO_PASSWORD);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -47,7 +52,7 @@ export function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="max-w-4xl w-full">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">NotesApp SaaS</h1>
@@ -122,11 +127,12 @@ export function LoginForm() {
               </form>
             </div>
 
-            {/* Test Accounts */}
+            {/* Demo accounts */}
+            {DEMO_MODE && (
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">Test Accounts</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">Demo Accounts</h2>
               <p className="text-sm text-gray-600 mb-4">
-                Click on any account below to instantly login (password: <span className="font-mono">password</span>)
+                Click on any account below to instantly login (password: <span className="font-mono">{DEMO_PASSWORD}</span>)
               </p>
 
               <div className="space-y-3">
@@ -161,18 +167,19 @@ export function LoginForm() {
                 <h3 className="font-semibold text-blue-900 mb-2">Role Permissions:</h3>
                 <ul className="text-sm text-blue-800 space-y-1">
                   <li>
-                    <strong>Admin:</strong> Manage notes, invite users, upgrade subscriptions
+                    <strong>Admin:</strong> Everything a member can do, delete any note in the workspace, upgrade the plan
                   </li>
                   <li>
-                    <strong>Member:</strong> Create, view, edit, and delete notes only
+                    <strong>Member:</strong> View all notes in the workspace; create, edit and delete their own
                   </li>
                 </ul>
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

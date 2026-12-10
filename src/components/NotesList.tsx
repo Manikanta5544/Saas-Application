@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { type Note } from '../lib/supabase';
+import { useState } from 'react';
+import { type Note, NOTE_CONTENT_MAX, NOTE_TITLE_MAX } from '../lib/supabase';
 import { NotesAPI } from '../lib/api';
 import { 
   Edit3, 
@@ -12,10 +12,14 @@ import {
 
 interface NotesListProps {
   notes: Note[];
+  currentUserId: string;
+  isAdmin: boolean;
   onDelete: (id: string) => Promise<void>;
+  onUpdated: () => Promise<void>;
+  onError: (message: string) => void;
 }
 
-export function NotesList({ notes, onDelete }: NotesListProps) {
+export function NotesList({ notes, currentUserId, isAdmin, onDelete, onUpdated, onError }: NotesListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
@@ -30,11 +34,11 @@ export function NotesList({ notes, onDelete }: NotesListProps) {
   const handleSave = async (id: string) => {
     setLoading(id);
     try {
-      await NotesAPI.updateNote(id, editTitle, editContent);
+      await NotesAPI.updateNote(id, editTitle.trim(), editContent);
       setEditingId(null);
-      window.location.reload();
+      await onUpdated();
     } catch (error) {
-      console.error('Failed to update note:', error);
+      onError(error instanceof Error ? error.message : 'Failed to update note');
     } finally {
       setLoading(null);
     }
@@ -87,12 +91,16 @@ export function NotesList({ notes, onDelete }: NotesListProps) {
               <input
                 type="text"
                 value={editTitle}
+                maxLength={NOTE_TITLE_MAX}
+                aria-label="Note title"
                 onChange={(e) => setEditTitle(e.target.value)}
                 className="w-full px-3 py-2 text-lg font-semibold border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Note title"
               />
               <textarea
                 value={editContent}
+                maxLength={NOTE_CONTENT_MAX}
+                aria-label="Note content"
                 onChange={(e) => setEditContent(e.target.value)}
                 rows={4}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -120,23 +128,29 @@ export function NotesList({ notes, onDelete }: NotesListProps) {
             // View mode
             <div>
               <div className="flex items-start justify-between mb-3">
-                <h3 className="text-lg font-semibold text-gray-900">{note.title}</h3>
+                <h3 className="text-lg font-semibold text-gray-900 break-words">{note.title}{note.user_id === currentUserId && <span className="ml-2 align-middle text-xs font-medium text-blue-700 bg-blue-50 rounded-full px-2 py-0.5">You</span>}</h3>
                 <div className="flex items-center space-x-2">
-                  <button
-                    onClick={() => handleEdit(note)}
-                    className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
-                    title="Edit note"
-                  >
-                    <Edit3 className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(note.id)}
-                    disabled={loading === note.id}
-                    className="p-1 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-50"
-                    title="Delete note"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  {note.user_id === currentUserId && (
+                    <button
+                      onClick={() => handleEdit(note)}
+                      className="p-1 text-gray-500 hover:text-blue-600 transition-colors"
+                      title="Edit note"
+                      aria-label={`Edit note ${note.title}`}
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                  )}
+                  {(note.user_id === currentUserId || isAdmin) && (
+                    <button
+                      onClick={() => handleDelete(note.id)}
+                      disabled={loading === note.id}
+                      className="p-1 text-gray-500 hover:text-red-600 transition-colors disabled:opacity-50"
+                      title="Delete note"
+                      aria-label={`Delete note ${note.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 

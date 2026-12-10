@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/useAuth';
 import { NotesAPI, TenantsAPI } from '../lib/api';
 import { type Note } from '../lib/supabase';
@@ -24,7 +24,7 @@ export function Dashboard() {
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeSuccess, setUpgradeSuccess] = useState(false);
 
-  const loadNotes = async () => {
+  const loadNotes = useCallback(async () => {
     try {
       setError('');
       const notesData = await NotesAPI.getNotes();
@@ -34,11 +34,11 @@ export function Dashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadNotes();
-  }, []);
+  }, [loadNotes]);
 
   const handleCreateNote = async (title: string, content: string) => {
     try {
@@ -52,13 +52,13 @@ export function Dashboard() {
   };
 
   const handleDeleteNote = async (id: string) => {
+    setError('');
     try {
-      setError('');
       await NotesAPI.deleteNote(id);
-      await loadNotes();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete note');
     }
+    await loadNotes();
   };
 
   const handleUpgrade = async () => {
@@ -68,6 +68,7 @@ export function Dashboard() {
     try {
       await TenantsAPI.upgradeTenant(user.tenant.slug);
       await refreshUser();
+      setError('');
       setUpgradeSuccess(true);
       setTimeout(() => setUpgradeSuccess(false), 3000);
     } catch (err) {
@@ -82,7 +83,8 @@ export function Dashboard() {
   const isAdmin = user.profile?.role === 'admin';
   const tenant = user.tenant;
   const isFreePlan = tenant?.subscription_plan === 'free';
-  const noteLimit = tenant?.note_limit || 3;
+  const noteLimit = tenant?.note_limit ?? 3;
+  const isDemo = tenant?.is_demo ?? false;
   const canCreateNote = !isFreePlan || notes.length < noteLimit;
 
   const getTenantColor = (slug: string) => {
@@ -155,7 +157,16 @@ export function Dashboard() {
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {isDemo && (
+        <div role="note" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
+            Demo workspace: data and the plan reset automatically every day, notes are capped, and accounts cannot be
+            changed. Do not store anything private here.
+          </div>
+        </div>
+      )}
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Subscription Status & Actions */}
         <div className="bg-white rounded-lg shadow-sm border p-6 mb-8">
           <div className="flex items-center justify-between">
@@ -163,7 +174,10 @@ export function Dashboard() {
               <h2 className="text-lg font-semibold text-gray-900 mb-2">Subscription Status</h2>
               <div className="flex items-center space-x-4 text-sm text-gray-600">
                 <span>Plan: <strong>{isFreePlan ? 'Free' : 'Pro'}</strong></span>
-                <span>Notes: <strong>{notes.length}</strong>{isFreePlan ? ` / ${noteLimit}` : ' (Unlimited)'}</span>
+                <span>
+                  Notes: <strong>{notes.length}</strong>
+                  {isFreePlan ? ` / ${noteLimit}` : isDemo ? ' (Unlimited, demo fair-use cap 100)' : ' (Unlimited)'}
+                </span>
               </div>
               
               {isFreePlan && (
@@ -198,18 +212,19 @@ export function Dashboard() {
           {upgradeSuccess && (
             <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center space-x-2 text-green-700">
               <CheckCircle className="h-5 w-5" />
-              <span>Successfully upgraded to Pro! You now have unlimited notes.</span>
+              <span>Upgraded to Pro. The 3-note limit is lifted.</span>
             </div>
           )}
         </div>
 
         {/* Error Display */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700">
+          <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700">
             <AlertCircle className="h-5 w-5" />
             <span>{error}</span>
             <button
               onClick={() => setError('')}
+              aria-label="Dismiss error"
               className="ml-auto text-red-500 hover:text-red-700"
             >
               ×
@@ -266,11 +281,18 @@ export function Dashboard() {
                 <span className="ml-2 text-gray-600">Loading notes...</span>
               </div>
             ) : (
-              <NotesList notes={notes} onDelete={handleDeleteNote} />
+              <NotesList
+                notes={notes}
+                currentUserId={user.id}
+                isAdmin={isAdmin}
+                onDelete={handleDeleteNote}
+                onUpdated={loadNotes}
+                onError={setError}
+              />
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

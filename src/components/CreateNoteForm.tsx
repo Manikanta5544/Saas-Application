@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Save, X } from 'lucide-react';
+import { NOTE_CONTENT_MAX, NOTE_TITLE_MAX } from '../lib/supabase';
 
 interface CreateNoteFormProps {
   onSubmit: (title: string, content: string) => Promise<void>;
@@ -31,11 +32,13 @@ export function CreateNoteForm({ onSubmit, onCancel }: CreateNoteFormProps) {
       
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="note-title" className="block text-sm font-medium text-gray-700 mb-2">
             Title *
           </label>
           <input
+            id="note-title"
             type="text"
+            maxLength={NOTE_TITLE_MAX}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -45,16 +48,19 @@ export function CreateNoteForm({ onSubmit, onCancel }: CreateNoteFormProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="note-content" className="block text-sm font-medium text-gray-700 mb-2">
             Content
           </label>
           <textarea
+            id="note-content"
+            maxLength={NOTE_CONTENT_MAX}
             value={content}
             onChange={(e) => setContent(e.target.value)}
             rows={4}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             placeholder="Enter note content"
           />
+          <p className="mt-1 text-xs text-gray-500 text-right">{content.length} / {NOTE_CONTENT_MAX}</p>
         </div>
 
         <div className="flex items-center space-x-3">

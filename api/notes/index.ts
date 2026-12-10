@@ -1,88 +1,29 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createClient } from '@supabase/supabase-js';
+import { route, fail, bearerToken, readJson } from '../_lib/http.js';
+import { userClient } from '../_lib/supabase.js';
+import { mapDbError } from '../_lib/errors.js';
+import { parseNoteInput, parsePaging } from '../_lib/validation.js';
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL!;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+// GET  /api/notes?limit=&offset=  -> notes of the caller's tenant, newest first
+// POST /api/notes {title, content} -> create (owner and tenant come from the session)
+export default route(['GET', 'POST'], async (req, res) => {
+  const token = bearerToken(req);
+  if (!token) return fail(res, { status: 401, code: 'AUTH_REQUIRED', message: 'Authentication required' });
+  const db = userClient(token);
 
-const supabase = createClient(supabaseUrl, supabaseKey);
-
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Set CORS headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (req.method === 'GET') {
+    const { limit, offset } = parsePaging(req.query);
+    const { data, error } = await db
+      .from('notes')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (error) return fail(res, mapDbError(error));
+    res.status(200).json(data);
+    return;
   }
 
-  try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-
-    if (authError || !user) {
-      return res.status(401).json({ error: 'Invalid authentication token' });
-    }
-
-    // Get user profile with tenant info
-    const { data: profile } = await supabase
-      .from('user_profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return res.status(404).json({ error: 'User profile not found' });
-    }
-
-    switch (req.method) {
-      case 'GET':
-        const { data: notes, error: fetchError } = await supabase
-          .from('notes')
-          .select('*')
-          .eq('tenant_id', profile.tenant_id)
-          .order('created_at', { ascending: false });
-
-        if (fetchError) {
-          return res.status(500).json({ error: fetchError.message });
-        }
-
-        return res.status(200).json(notes);
-
-      case 'POST':
-        const { title, content } = req.body;
-
-        if (!title) {
-          return res.status(400).json({ error: 'Title is required' });
-        }
-
-        const { data: newNote, error: createError } = await supabase
-          .from('notes')
-          .insert([{
-            title,
-            content: content || '',
-            user_id: user.id,
-            tenant_id: profile.tenant_id,
-          }])
-          .select()
-          .single();
-
-        if (createError) {
-          return res.status(400).json({ error: createError.message });
-        }
-
-        return res.status(201).json(newNote);
-
-      default:
-        return res.status(405).json({ error: 'Method not allowed' });
-    }
-  } catch (error) {
-    console.error('API Error:', error);
-    return res.status(500).json({ error: 'Internal server error' });
-  }
-}
+  const input = parseNoteInput(readJson(req));
+  const { data, error } = await db.from('notes').insert(input).select().single();
+  if (error) return fail(res, mapDbError(error));
+  res.status(201).json(data);
+});

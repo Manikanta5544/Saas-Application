@@ -8,40 +8,39 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "create-users": "node --loader ts-node/esm createTestUsers.ts"
+    "create-users": "node --loader ts-node/esm createTestUsers.ts",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.api.json",
+    "test": "vitest run",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "smoke": "node scripts/smoke-live.mjs"
   },
   "engines": {
-    "node": "22.x"
-  },
-  "overrides": {
-    "esbuild": "^0.23.1",
-    "path-to-regexp": "^6.2.3",
-    "undici": "^6.19.8"
+    "node": ">=22"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.57.4",
-    "@vercel/node": "^2.3.0",
+    "@supabase/supabase-js": "2.120.0",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.1",
-    "@swc/core": "^1.13.5",
+    "@types/node": "22.20.7",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
-    "autoprefixer": "^10.4.18",
-    "dotenv": "^17.2.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.7.1",
     "eslint": "^9.9.1",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.11",
     "globals": "^15.9.0",
-    "postcss": "^8.4.35",
+    "jsdom": "31.0.1",
+    "postcss": "^8.5.34",
     "tailwindcss": "^3.4.1",
-    "ts-node": "^10.9.2",
+    "tsx": "4.23.15",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.3.0",
-    "vite": "^6.3.6"
+    "vite": "^8.4.2",
+    "vitest": "5.1.2"
   }
 }

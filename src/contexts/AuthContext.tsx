@@ -1,7 +1,6 @@
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { AuthService, type User } from '../lib/auth';
 import { supabase } from '../lib/supabase';
-
 
 interface AuthContextType {
   user: User | null;
@@ -16,52 +15,46 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const userId = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (process.env.NODE_ENV !== 'production') {
-      AuthService.createTestUsers();
-    }
-   
-    AuthService.getCurrentUser().then(setUser).finally(() => setLoading(false));
-    
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_OUT') {
-          setUser(null);
-        } else if (event === 'SIGNED_IN' && session?.user) {
-          const currentUser = await AuthService.getCurrentUser();
-          setUser(currentUser);
-        }
-      }
-    );
-
-    return () => subscription.unsubscribe();
+  const apply = useCallback((next: User | null) => {
+    userId.current = next?.id ?? null;
+    setUser(next);
   }, []);
 
+  useEffect(() => {
+    AuthService.getCurrentUser().then(apply).finally(() => setLoading(false));
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        apply(null);
+      } else if (event === 'SIGNED_IN' && session?.user && session.user.id !== userId.current) {
+        // supabase-js re-emits SIGNED_IN when a tab regains focus; only reload for a different user.
+        // Deferred so the callback does not call back into supabase-js while holding its lock.
+        setTimeout(() => AuthService.getCurrentUser().then(apply), 0);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [apply]);
+
   const signIn = async (email: string, password: string) => {
-    const user = await AuthService.signIn(email, password);
-    setUser(user);
+    apply(await AuthService.signIn(email, password));
   };
 
   const signOut = async () => {
     await AuthService.signOut();
-    setUser(null);
+    apply(null);
   };
 
   const refreshUser = async () => {
-    const currentUser = await AuthService.getCurrentUser();
-    setUser(currentUser);
+    apply(await AuthService.getCurrentUser());
   };
 
-  const value = {
-    user,
-    loading,
-    signIn,
-    signOut,
-    refreshUser,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, signIn, signOut, refreshUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export { AuthContext };
