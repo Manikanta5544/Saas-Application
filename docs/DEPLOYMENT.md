@@ -4,11 +4,12 @@
 1. Create a project (note the URL, anon key, service-role key).
 2. Apply migrations in order: `supabase link --project-ref <ref> && supabase db push`, or paste each file of `supabase/migrations/` into the SQL editor.
 3. Authentication -> Providers -> Email: **disable "Allow new users to sign up"**, enable "Secure password change", minimum password length 8+.
-4. Seed demo accounts from your machine (the service-role key stays local):
+4. Seed demo accounts from your machine (the service-role key stays local; the script also reads a local `.env`):
    `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed:demo`
+   The demo password must satisfy your Auth password policy (default `Demo-Notes-2026!`; override with `DEMO_PASSWORD`).
 
 ## 2. Vercel
-Import the repo. Set for Production: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE=true`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ALLOWED_ORIGINS=https://<your-app>.vercel.app`.
+Import the repo. Set for Production: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE=true`, `VITE_DEMO_PASSWORD` (same value as the seed's `DEMO_PASSWORD`), optionally `ALLOWED_ORIGINS=https://<your-app>.vercel.app`. The API falls back to the `VITE_` URL and key, so `SUPABASE_URL` / `SUPABASE_ANON_KEY` are optional.
 **Do not** add the service-role key. Redeploy after setting variables (Vite inlines `VITE_*` at build time).
 
 ## 3. GitHub secrets (Settings -> Secrets -> Actions)
@@ -26,3 +27,19 @@ Scheduled workflows pause after 60 days without repo activity; re-enable or push
 
 ## Updating
 Apply patches with `git am *.patch`, push, and Vercel redeploys. Run any new migration before the deploy that needs it.
+
+## Troubleshooting seeding
+
+`Database error creating new user` means the on-signup trigger raised. Find the real reason in Supabase > Logs > Postgres Logs
+(search `ERROR`), or run in the SQL editor:
+
+```sql
+select slug from public.tenants;                               -- expect acme, globex
+select tgname, tgenabled from pg_trigger
+ where tgrelid = 'auth.users'::regclass and not tgisinternal;  -- expect on_auth_user_created, 'O'
+select has_function_privilege('supabase_auth_admin', 'public.handle_new_user()', 'execute');
+```
+
+- `UNKNOWN_TENANT`: the first migration did not run (no tenants).
+- `SIGNUP_DISABLED` / `INVALID_ROLE`: the user was created without valid `app_metadata`.
+- Password errors: raise or relax nothing; pick a compliant `DEMO_PASSWORD`.

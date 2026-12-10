@@ -3,7 +3,7 @@
 Tenant-isolated notes with roles and a Free/Pro plan, on React + Supabase (Postgres, Auth, RLS) + Vercel.
 The database enforces every rule; the UI and the REST API are thin layers on top.
 
-## Demo accounts (password `password`)
+## Demo accounts (password `Demo-Notes-2026!`)
 
 | Email | Tenant | Role |
 |---|---|---|

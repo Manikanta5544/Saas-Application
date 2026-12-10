@@ -13,7 +13,7 @@ const base = (process.argv[2] ?? process.env.APP_URL ?? '').replace(/\/$/, '');
 if (!base) { console.error('usage: smoke-live.mjs <app-url>'); process.exit(2); }
 const SB = (process.env.SUPABASE_URL ?? '').replace(/\/$/, '');
 const KEY = process.env.SUPABASE_ANON_KEY ?? '';
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'password';
+const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo-Notes-2026!';
 
 let failed = 0;
 const check = (name, ok, detail = '') => {

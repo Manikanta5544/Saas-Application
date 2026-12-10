@@ -5,7 +5,7 @@ import { LogIn, User, Lock } from 'lucide-react';
 // Public demo credentials, shown on purpose. The accounts are sandboxed: invite-only
 // project, no self-service profile changes, capped notes, data reset daily.
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
-const DEMO_PASSWORD = 'password';
+const DEMO_PASSWORD: string = import.meta.env.VITE_DEMO_PASSWORD ?? 'Demo-Notes-2026!';
 
 const TEST_ACCOUNTS = [
   { email: 'admin@acme.test', label: 'Acme Admin', company: 'Acme Corp', role: 'Admin' },

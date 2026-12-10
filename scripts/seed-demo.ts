@@ -12,9 +12,16 @@
  */
 import { createClient } from '@supabase/supabase-js';
 
-const url = process.env.SUPABASE_URL;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const password = process.env.DEMO_PASSWORD ?? 'password';
+// Convenience: read ./.env when present. Variables already set in the shell win.
+try {
+  process.loadEnvFile('.env');
+} catch {
+  /* no .env file: rely on the real environment */
+}
+
+const url = process.env.SUPABASE_URL?.trim();
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const password = process.env.DEMO_PASSWORD ?? 'Demo-Notes-2026!';
 
 if (!url || !serviceKey) {
   console.error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
@@ -42,9 +49,17 @@ async function findUserId(email: string): Promise<string | undefined> {
 }
 
 async function main() {
+  // Preflight: fail early and clearly if the migrations were not applied.
   const { data: tenants, error: tenantError } = await admin.from('tenants').select('id, slug');
-  if (tenantError) throw tenantError;
+  if (tenantError) {
+    throw new Error(
+      `Cannot read public.tenants (${describe(tenantError)}). Check SUPABASE_URL and that SUPABASE_SERVICE_ROLE_KEY is the real service_role / secret key, and that both migrations were run.`,
+    );
+  }
   const tenantId = new Map(tenants.map((t) => [t.slug, t.id as string]));
+  for (const slug of new Set(DEMO_USERS.map((u) => u.tenant))) {
+    if (!tenantId.has(slug)) throw new Error(`Tenant "${slug}" is missing: run the migrations in supabase/migrations first.`);
+  }
 
   for (const u of DEMO_USERS) {
     const app_metadata = { tenant_slug: u.tenant, role: u.role };
@@ -71,7 +86,28 @@ async function main() {
   console.log('ok  demo data reset (notes cleared, plans back to Free, welcome notes added)');
 }
 
+function describe(err: unknown): string {
+  const e = err as { name?: string; status?: number; code?: string; message?: string };
+  return [e.name, e.status, e.code, e.message].filter(Boolean).join(' | ') || String(err);
+}
+
+function hint(message: string): string {
+  if (/password/i.test(message)) {
+    return 'The password is rejected by your Auth password policy. Set DEMO_PASSWORD to one that meets it (letters, digits and symbols).';
+  }
+  if (/Database error (creating|saving) new user/i.test(message)) {
+    return 'The database refused the new user (the on-signup trigger raised). Open Supabase > Logs > Postgres Logs and look for the ERROR line, or run the queries in docs/DEPLOYMENT.md > Troubleshooting.';
+  }
+  if (/invalid api key|jwt/i.test(message)) {
+    return 'SUPABASE_SERVICE_ROLE_KEY is not the real service_role / secret key for this project.';
+  }
+  return '';
+}
+
 main().catch((err) => {
-  console.error('seed failed:', err instanceof Error ? err.message : err);
+  const message = describe(err);
+  console.error('seed failed:', message);
+  const h = hint(message);
+  if (h) console.error('hint:', h);
   process.exit(1);
 });

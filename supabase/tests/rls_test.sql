@@ -48,15 +48,21 @@ INSERT INTO auth.users (id, email, raw_app_meta_data) VALUES
  ('00000000-0000-0000-0000-0000000000b1', 'admin@globex.test', '{"tenant_slug":"globex","role":"admin"}'),
  ('00000000-0000-0000-0000-0000000000b2', 'user@globex.test',  '{"tenant_slug":"globex","role":"member"}');
 
--- ---- 1. sign-up is invite-only ---------------------------------------------
-SELECT t.throws($$INSERT INTO auth.users (email) VALUES ('stranger@evil.example')$$, 'SIGNUP_DISABLED');
-SELECT t.throws($$INSERT INTO auth.users (email, raw_user_meta_data)
-                  VALUES ('x@evil.example', '{"tenant_slug":"acme","role":"admin"}')$$, 'SIGNUP_DISABLED');
+-- ---- 1. accounts are invite-only: no profile means no tenant means no access ------
+-- (GoTrue writes app_metadata after the INSERT, so the trigger tolerates a missing slug.)
+INSERT INTO auth.users (id, email) VALUES ('00000000-0000-0000-0000-0000000000c1', 'stranger@evil.example');
+INSERT INTO auth.users (email, raw_user_meta_data)
+  VALUES ('x@evil.example', '{"tenant_slug":"acme","role":"admin"}');   -- user_metadata is attacker-controlled
 SELECT t.throws($$INSERT INTO auth.users (email, raw_app_meta_data)
-                  VALUES ('x@evil.example', '{"tenant_slug":"nope"}')$$, 'UNKNOWN_TENANT');
+                  VALUES ('y@evil.example', '{"tenant_slug":"nope"}')$$, 'UNKNOWN_TENANT');
 SELECT t.throws($$INSERT INTO auth.users (email, raw_app_meta_data)
-                  VALUES ('x@evil.example', '{"tenant_slug":"acme","role":"root"}')$$, 'INVALID_ROLE');
-SELECT t.eq((SELECT count(*)::int FROM public.user_profiles), 4, 'only provisioned users have profiles');
+                  VALUES ('y@evil.example', '{"tenant_slug":"acme","role":"root"}')$$, 'INVALID_ROLE');
+SELECT t.eq((SELECT count(*)::int FROM public.user_profiles), 4, 'strangers and forged user_metadata get no profile');
+SELECT t.login('00000000-0000-0000-0000-0000000000c1');
+SELECT t.eq((SELECT count(*)::int FROM public.notes), 0, 'profile-less user sees no notes');
+SELECT t.eq((SELECT count(*)::int FROM public.tenants), 0, 'profile-less user sees no tenants');
+SELECT t.throws($$INSERT INTO public.notes (title, content) VALUES ('x', 'y')$$, 'NO_TENANT');
+SELECT t.root();
 
 -- ---- 2. tenant isolation ----------------------------------------------------
 SELECT t.login('00000000-0000-0000-0000-0000000000a2');       -- acme member
