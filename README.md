@@ -1,41 +1,43 @@
-# Multi-Tenant SaaS Notes Application
+# Multi-Tenant SaaS Notes
 
-A production-ready multi-tenant SaaS application built with React, TypeScript, Supabase, and Vercel. This application demonstrates secure tenant isolation, role-based access control, and subscription management.
+Tenant-isolated notes with roles and a Free/Pro plan, on React + Supabase (Postgres, Auth, RLS) + Vercel.
+The database enforces every rule; the UI and the REST API are thin layers on top.
 
-## 🚀 Features
+## Demo accounts (password `password`)
 
-### Core Functionality
-- ✅ Multi-tenant architecture with secure data isolation
-- ✅ JWT authentication with predefined test accounts
-- ✅ Role-based access control (Admin/Member)
-- ✅ Complete Notes CRUD operations
-- ✅ Subscription management with real-time limit enforcement
-- ✅ Health check endpoint for monitoring
+| Email | Tenant | Role |
+|---|---|---|
+| admin@acme.test | Acme | admin |
+| user@acme.test | Acme | member |
+| admin@globex.test | Globex | admin |
+| user@globex.test | Globex | member |
 
-### Subscription Plans
-- **Free Plan:** Maximum 3 notes per tenant
-- **Pro Plan:** Unlimited notes
-- **Upgrade:** Admin-only access via API endpoint
-- **Enforcement:** Real-time limit checking with immediate effect after upgrade
+Demo tenants are reset daily (notes cleared, plan back to Free). Demo restrictions: no self sign-up, no profile or
+tenant edits, 20 writes/minute per user, 100 notes per tenant even on Pro.
 
-## 🛠️ Technology Stack
+## Rules
 
-### Frontend
-- **React 18** with TypeScript
-- **Tailwind CSS** for styling
-- **Lucide React** for icons
-- **Vite** for build tooling
+- Free: 3 notes per tenant. Pro: no plan limit (demo tenants: fair-use cap of 100). Only an admin can upgrade, only their own tenant.
+- Members edit and delete their own notes. Admins can additionally delete any note in their tenant.
+- Users cannot change their role or tenant. Accounts are invite-only (created by an operator through `npm run seed:demo` or the Supabase dashboard).
+- Not implemented: inviting users from the UI.
 
-### Backend
-- **Supabase** for database and authentication
-- **PostgreSQL** with Row Level Security
-- **Vercel Serverless Functions** for API endpoints
+## REST API (Vercel functions)
 
-### Deployment
-- **Vercel** for both frontend and API hosting
-- **Environment variables** for configuration
-- **CORS** enabled for external API access
+`GET /health`, `POST /auth/login`, `GET|POST /notes`, `GET|PUT|DELETE /notes/:id`, `POST /tenants/:slug/upgrade`
+(also under `/api/...`). Send `Authorization: Bearer <access_token>`. The API forwards the caller's JWT to Supabase,
+so row level security applies; no service-role key exists in the Vercel runtime.
 
-## 🤝 Contributing
+## Develop
 
-This is a production-ready SaaS application built for demonstration purposes. The codebase follows best practices for maintainability, security, and scalability.
+```bash
+npm ci
+cp .env.example .env     # fill in the Supabase URL and anon key
+npm run dev
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
+DB tests (need Postgres 16): load `supabase/tests/00_supabase_shim.sql`, the migrations, then `rls_test.sql`; `PGURL=... bash supabase/tests/concurrency.sh`.
+CI runs all of it.
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/SECURITY.md](docs/SECURITY.md).
