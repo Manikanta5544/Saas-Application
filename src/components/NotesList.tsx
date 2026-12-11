@@ -21,9 +21,7 @@ export function NotesList({ notes, currentUserId, isAdmin, onEdit, onDelete }: P
               <h3 className="note-title">{note.title}</h3>
               {note.content ? <p className="note-body">{note.content}</p> : null}
               <div className="note-meta">
-                <span className="by" data-mine={mine ? '' : undefined}>
-                  {mine ? 'You' : 'Teammate'}
-                </span>
+                <span className="by">{mine ? 'You' : 'Teammate'}</span>
                 <time dateTime={note.created_at} title={new Date(note.created_at).toLocaleString()}>
                   {timeAgo(note.created_at)}
                 </time>

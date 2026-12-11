@@ -11,6 +11,9 @@ import { NotesList } from './NotesList';
 import { NoteDialog } from './NoteDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 
+// Search only earns its space once the list is long enough to need it.
+const SEARCH_FROM = 5;
+
 type NoteDialogState = { note: Note | null } | null;
 
 export function Dashboard() {
@@ -81,10 +84,10 @@ export function Dashboard() {
   };
 
   return (
-    <div data-tenant={tenant?.slug}>
+    <div className="tenant-root" data-tenant={tenant?.slug}>
       {tenant?.is_demo && (
         <div className="notice" role="note">
-          <p>You are in a demo workspace. It resets every night, notes are capped, and accounts cannot be changed. Keep private data out.</p>
+          <p>Demo workspace: data resets every night, so keep anything private out.</p>
         </div>
       )}
 
@@ -95,12 +98,11 @@ export function Dashboard() {
             <div className="workspace-chip">
               <span className="swatch" aria-hidden="true" />
               <b>{tenant?.name}</b>
-              <span className="pill" data-plan={isFree ? 'free' : 'pro'}>{isFree ? 'Free' : 'Pro'}</span>
+              <span className="plan-tag" data-plan={isFree ? 'free' : 'pro'}>{isFree ? 'Free' : 'Pro'}</span>
             </div>
           </div>
           <div className="bar-right">
             <div className="who">
-              <span className="avatar" aria-hidden="true">{user.email.charAt(0)}</span>
               <span className="who-text">
                 <span>{user.email}</span>
                 <span>{ROLE_LABEL[role]}</span>
@@ -134,7 +136,7 @@ export function Dashboard() {
             </p>
           )}
 
-          {notes.length > 0 && (
+          {notes.length > SEARCH_FROM && (
             <div className="toolbar">
               <div className="search">
                 <Search size={18} aria-hidden="true" />
@@ -206,7 +208,7 @@ export function Dashboard() {
                   <div className="meter-bar" aria-hidden="true"><i style={{ width: `${(used / limit) * 100}%` }} /></div>
                 )}
                 {isAdmin ? (
-                  <button className="btn btn-primary" onClick={() => setUpgradeOpen(true)}>Upgrade to Pro</button>
+                  <button className={`btn ${isFull ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setUpgradeOpen(true)}>Upgrade to Pro</button>
                 ) : (
                   <p className="panel-note">Only workspace admins can change the plan.</p>
                 )}
@@ -219,8 +221,8 @@ export function Dashboard() {
             )}
           </section>
 
-          <section className="panel">
-            <h2>Your access as {ROLE_LABEL[role].toLowerCase()}</h2>
+          <details className="access">
+            <summary>Your access as {ROLE_LABEL[role].toLowerCase()}</summary>
             <ul className="caps" style={{ fontSize: '0.875rem', gap: 8 }}>
               {CAPABILITIES.map((c) => {
                 const allowed = c.roles.includes(role);
@@ -235,7 +237,7 @@ export function Dashboard() {
                 );
               })}
             </ul>
-          </section>
+          </details>
         </aside>
       </div>
 
