@@ -61,30 +61,36 @@ check('no token -> 401', (await api('/api/notes')).status === 401);
 check('garbage token -> 401', (await api('/api/notes', { token: 'x'.repeat(60) })).status === 401);
 
 // --- tenant isolation ------------------------------------------------------
-const created = await api('/api/notes', { method: 'POST', token: admin.access_token, body: { title: 'smoke acme note', content: 'x' } });
-check('admin creates a note', created.status === 201, JSON.stringify(created.json));
-const noteId = created.json?.id;
-const acmeList = await api('/api/notes', { token: member.access_token });
-check('member of the same tenant sees it', acmeList.json?.some?.((n) => n.id === noteId));
+// A Free workspace holds 3 notes and the seed leaves 2, so this section creates exactly one.
+const acmeSeed = await api('/api/notes', { token: member.access_token });
+const adminNote = acmeSeed.json?.find?.((n) => n.user_id === admin.user.id); // seeded, owned by the admin
+check('member sees the admin\'s seeded note', !!adminNote);
+
+const forged = await api('/api/notes', { method: 'POST', token: member.access_token, body: { title: 'smoke note', content: 'x', tenant_id: gAdmin.user.tenant.id, user_id: admin.user.id } });
+check('forged tenant/owner in body is ignored', forged.status === 201 && forged.json?.tenant_id === member.user.tenant.id && forged.json?.user_id === member.user.id, `${forged.status} ${JSON.stringify(forged.json)}`);
+const noteId = forged.json?.id;
 const globexList = await api('/api/notes', { token: gAdmin.access_token });
 check('other tenant does not see it', globexList.status === 200 && !globexList.json.some((n) => n.id === noteId));
 check('other tenant cannot read it by id (404)', (await api(`/api/notes/${noteId}`, { token: gAdmin.access_token })).status === 404);
 check('other tenant cannot edit it (404)', (await api(`/api/notes/${noteId}`, { method: 'PUT', token: gAdmin.access_token, body: { title: 'pwn' } })).status === 404);
 check('other tenant cannot delete it (404)', (await api(`/api/notes/${noteId}`, { method: 'DELETE', token: gAdmin.access_token })).status === 404);
-check('member cannot edit an admin note (404)', (await api(`/api/notes/${noteId}`, { method: 'PUT', token: member.access_token, body: { title: 'pwn' } })).status === 404);
-const forged = await api('/api/notes', { method: 'POST', token: member.access_token, body: { title: 'forged', tenant_id: gAdmin.user.tenant.id, user_id: admin.user.id } });
-check('forged tenant/owner in body is ignored', forged.status === 201 && forged.json.tenant_id === member.user.tenant.id && forged.json.user_id === member.user.id);
+check('member cannot edit an admin note (404)', (await api(`/api/notes/${adminNote?.id}`, { method: 'PUT', token: member.access_token, body: { title: 'pwn' } })).status === 404);
+check('member cannot delete an admin note (404)', (await api(`/api/notes/${adminNote?.id}`, { method: 'DELETE', token: member.access_token })).status === 404);
 check('invalid input -> 400', (await api('/api/notes', { method: 'POST', token: admin.access_token, body: { title: '' } })).status === 400);
 check('oversized content -> 400', (await api('/api/notes', { method: 'POST', token: admin.access_token, body: { title: 't', content: 'x'.repeat(6000) } })).status === 400);
 
-// --- roles and plan --------------------------------------------------------
+// --- plan and roles --------------------------------------------------------
+if (acmeSeed.json?.length === 2) {
+  const over = await api('/api/notes', { method: 'POST', token: admin.access_token, body: { title: 'one too many', content: 'x' } });
+  check('Free plan limit is enforced (403)', over.status === 403 && over.json?.code === 'NOTE_LIMIT_REACHED', `${over.status} ${JSON.stringify(over.json)}`);
+} else {
+  console.log('[SKIP] plan limit check (Acme was not in its freshly seeded state: run npm run seed:demo)');
+}
 const memberUpgrade = await api('/api/tenants/acme/upgrade', { method: 'POST', token: member.access_token });
 check('member cannot upgrade (403)', memberUpgrade.status === 403, JSON.stringify(memberUpgrade.json));
 const crossUpgrade = await api('/api/tenants/globex/upgrade', { method: 'POST', token: admin.access_token });
 check('admin cannot upgrade another tenant (403)', crossUpgrade.status === 403, JSON.stringify(crossUpgrade.json));
-check('member cannot delete an admin note (404)', (await api(`/api/notes/${noteId}`, { method: 'DELETE', token: member.access_token })).status === 404);
-if (forged.json?.id) await api(`/api/notes/${forged.json.id}`, { method: 'DELETE', token: member.access_token });
-check('owner deletes own note', (await api(`/api/notes/${noteId}`, { method: 'DELETE', token: admin.access_token })).status === 200);
+check('owner deletes own note', (await api(`/api/notes/${noteId}`, { method: 'DELETE', token: member.access_token })).status === 200);
 
 // --- attacks a stranger can attempt directly against Supabase -------------
 if (SB && KEY) {
