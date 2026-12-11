@@ -207,6 +207,11 @@ export function Dashboard() {
                 </button>
               </div>
             )}
+            {!isAdmin && isFreePlan && (
+              <p className="text-sm text-gray-600 text-right max-w-xs">
+                Free plan limit reached? Ask a workspace admin to upgrade to Pro.
+              </p>
+            )}
           </div>
 
           {upgradeSuccess && (
