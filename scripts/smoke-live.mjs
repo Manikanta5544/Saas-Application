@@ -13,7 +13,9 @@ const base = (process.argv[2] ?? process.env.APP_URL ?? '').replace(/\/$/, '');
 if (!base) { console.error('usage: smoke-live.mjs <app-url>'); process.exit(2); }
 const SB = (process.env.SUPABASE_URL ?? '').replace(/\/$/, '');
 const KEY = process.env.SUPABASE_ANON_KEY ?? '';
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo-Notes-2026!';
+import { readFileSync } from 'node:fs';
+const ACCOUNTS = JSON.parse(readFileSync(new URL('../src/lib/demo-accounts.json', import.meta.url), 'utf8'));
+const passwordOf = (email) => ACCOUNTS.find((a) => a.email === email)?.password;
 
 let failed = 0;
 const check = (name, ok, detail = '') => {
@@ -31,7 +33,7 @@ const api = async (path, { method = 'GET', token, body, headers = {} } = {}) => 
   return { status: res.status, json, headers: res.headers };
 };
 const login = async (email) => {
-  const r = await api('/api/auth/login', { method: 'POST', body: { email, password: PASSWORD } });
+  const r = await api('/api/auth/login', { method: 'POST', body: { email, password: passwordOf(email) } });
   return r.status === 200 ? r.json : null;
 };
 

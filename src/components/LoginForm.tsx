@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/useAuth';
 import { LogIn, User, Lock } from 'lucide-react';
+import accounts from '../lib/demo-accounts.json';
 
 // Public demo credentials, shown on purpose. The accounts are sandboxed: invite-only
 // project, no self-service profile changes, capped notes, data reset daily.
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
-const DEMO_PASSWORD: string = import.meta.env.VITE_DEMO_PASSWORD ?? 'Demo-Notes-2026!';
 
-const TEST_ACCOUNTS = [
-  { email: 'admin@acme.test', label: 'Acme Admin', company: 'Acme Corp', role: 'Admin' },
-  { email: 'user@acme.test', label: 'Acme User', company: 'Acme Corp', role: 'Member' },
-  { email: 'admin@globex.test', label: 'Globex Admin', company: 'Globex Corporation', role: 'Admin' },
-  { email: 'user@globex.test', label: 'Globex User', company: 'Globex Corporation', role: 'Member' },
-];
+// Single source of truth shared with scripts/seed-demo.ts and scripts/smoke-live.mjs,
+// so the login page and the seeded passwords cannot drift apart.
+type DemoAccount = { email: string; password: string; role: 'admin' | 'member'; label: string; company: string };
+const TEST_ACCOUNTS = accounts as DemoAccount[];
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
@@ -38,12 +36,12 @@ export function LoginForm() {
   };
 
   
-  const handleTestAccountLogin = async (testEmail: string) => {
+  const handleTestAccountLogin = async (account: DemoAccount) => {
     setLoading(true);
     setError('');
 
     try {
-      await signIn(testEmail, DEMO_PASSWORD);
+      await signIn(account.email, account.password);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -132,14 +130,14 @@ export function LoginForm() {
             <div>
               <h2 className="text-2xl font-bold text-gray-900 mb-6">Demo Accounts</h2>
               <p className="text-sm text-gray-600 mb-4">
-                Click on any account below to instantly login (password: <span className="font-mono">{DEMO_PASSWORD}</span>)
+                Click an account to sign in instantly. Each demo account has its own password, shown on its card.
               </p>
 
               <div className="space-y-3">
                 {TEST_ACCOUNTS.map((account) => (
                   <button
                     key={account.email}
-                    onClick={() => handleTestAccountLogin(account.email)}
+                    onClick={() => handleTestAccountLogin(account)}
                     disabled={loading}
                     className="w-full p-4 text-left border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
@@ -148,15 +146,18 @@ export function LoginForm() {
                         <div className="font-semibold text-gray-900">{account.label}</div>
                         <div className="text-sm text-gray-600">{account.email}</div>
                         <div className="text-xs text-gray-500">{account.company}</div>
+                        <div className="text-xs text-gray-500 mt-1">
+                          password: <span className="font-mono">{account.password}</span>
+                        </div>
                       </div>
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          account.role === 'Admin'
+                          account.role === 'admin'
                             ? 'bg-purple-100 text-purple-700'
                             : 'bg-green-100 text-green-700'
                         }`}
                       >
-                        {account.role}
+                        {account.role === 'admin' ? 'Admin' : 'Member'}
                       </span>
                     </div>
                   </button>

@@ -3,7 +3,9 @@
 Tenant-isolated notes with roles and a Free/Pro plan, on React + Supabase (Postgres, Auth, RLS) + Vercel.
 The database enforces every rule; the UI and the REST API are thin layers on top.
 
-## Demo accounts (password `Demo-Notes-2026!`)
+## Demo accounts
+
+Each account has its own password, shown on its card on the login page (click a card to sign in). They are defined once in `src/lib/demo-accounts.json`, which the UI, the seed script and the smoke test all read.
 
 | Email | Tenant | Role |
 |---|---|---|

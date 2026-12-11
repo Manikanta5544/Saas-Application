@@ -6,10 +6,10 @@
 3. Authentication -> Providers -> Email: **disable "Allow new users to sign up"**, enable "Secure password change", minimum password length 8+.
 4. Seed demo accounts from your machine (the service-role key stays local; the script also reads a local `.env`):
    `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed:demo`
-   The demo password must satisfy your Auth password policy (default `Demo-Notes-2026!`; override with `DEMO_PASSWORD`).
+   Demo passwords come from `src/lib/demo-accounts.json` (one per account) and must satisfy your Auth password policy; change them there, then re-run the seed.
 
 ## 2. Vercel
-Import the repo. Set for Production: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE=true`, `VITE_DEMO_PASSWORD` (same value as the seed's `DEMO_PASSWORD`), optionally `ALLOWED_ORIGINS=https://<your-app>.vercel.app`. The API falls back to the `VITE_` URL and key, so `SUPABASE_URL` / `SUPABASE_ANON_KEY` are optional.
+Import the repo. Set for Production: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE=true`, optionally `ALLOWED_ORIGINS=https://<your-app>.vercel.app`. The API falls back to the `VITE_` URL and key, so `SUPABASE_URL` / `SUPABASE_ANON_KEY` are optional.
 **Do not** add the service-role key. Redeploy after setting variables (Vite inlines `VITE_*` at build time).
 
 ## 3. GitHub secrets (Settings -> Secrets -> Actions)
@@ -42,4 +42,5 @@ select has_function_privilege('supabase_auth_admin', 'public.handle_new_user()',
 
 - `UNKNOWN_TENANT`: the first migration did not run (no tenants).
 - `SIGNUP_DISABLED` / `INVALID_ROLE`: the user was created without valid `app_metadata`.
-- Password errors: raise or relax nothing; pick a compliant `DEMO_PASSWORD`.
+- Password errors: edit the passwords in `src/lib/demo-accounts.json` so they meet your Auth policy.
+- `Invalid email or password` on the login page: the seeded password differs from the one in the deployed build. Re-run `npm run seed:demo` from the same commit that is deployed.

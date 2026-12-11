@@ -1,0 +1,6 @@
+[
+  { "email": "admin@acme.test",   "password": "AcmeAdmin!Notes26",   "tenant": "acme",   "role": "admin",  "label": "Acme Admin",   "company": "Acme Corp" },
+  { "email": "user@acme.test",    "password": "AcmeUser!Notes26",    "tenant": "acme",   "role": "member", "label": "Acme User",    "company": "Acme Corp" },
+  { "email": "admin@globex.test", "password": "GlobexAdmin!Notes26", "tenant": "globex", "role": "admin",  "label": "Globex Admin", "company": "Globex Corporation" },
+  { "email": "user@globex.test",  "password": "GlobexUser!Notes26",  "tenant": "globex", "role": "member", "label": "Globex User",  "company": "Globex Corporation" }
+]

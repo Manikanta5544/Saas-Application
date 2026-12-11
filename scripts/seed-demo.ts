@@ -10,6 +10,7 @@
  * The service-role key bypasses row level security. Keep it out of Vercel and out of the
  * browser: it belongs only in this script's environment (local shell or GitHub Actions secret).
  */
+import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 
 // Convenience: read ./.env when present. Variables already set in the shell win.
@@ -21,7 +22,6 @@ try {
 
 const url = process.env.SUPABASE_URL?.trim();
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-const password = process.env.DEMO_PASSWORD ?? 'Demo-Notes-2026!';
 
 if (!url || !serviceKey) {
   console.error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
@@ -30,12 +30,12 @@ if (!url || !serviceKey) {
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-const DEMO_USERS = [
-  { email: 'admin@acme.test', tenant: 'acme', role: 'admin' },
-  { email: 'user@acme.test', tenant: 'acme', role: 'member' },
-  { email: 'admin@globex.test', tenant: 'globex', role: 'admin' },
-  { email: 'user@globex.test', tenant: 'globex', role: 'member' },
-] as const;
+// Same file the login page uses: every demo account has its own password defined in one place.
+type DemoUser = { email: string; password: string; tenant: string; role: 'admin' | 'member' };
+const DEMO_USERS: DemoUser[] = JSON.parse(
+  readFileSync(new URL('../src/lib/demo-accounts.json', import.meta.url), 'utf8'),
+);
+if (process.env.DEMO_PASSWORD) console.warn('note: DEMO_PASSWORD is no longer used; passwords live in src/lib/demo-accounts.json');
 
 async function findUserId(email: string): Promise<string | undefined> {
   for (let page = 1; page <= 10; page++) {
@@ -65,10 +65,10 @@ async function main() {
     const app_metadata = { tenant_slug: u.tenant, role: u.role };
     let id = await findUserId(u.email);
     if (id) {
-      const { error } = await admin.auth.admin.updateUserById(id, { password, app_metadata, email_confirm: true });
+      const { error } = await admin.auth.admin.updateUserById(id, { password: u.password, app_metadata, email_confirm: true });
       if (error) throw error;
     } else {
-      const { data, error } = await admin.auth.admin.createUser({ email: u.email, password, app_metadata, email_confirm: true });
+      const { data, error } = await admin.auth.admin.createUser({ email: u.email, password: u.password, app_metadata, email_confirm: true });
       if (error || !data.user) throw error ?? new Error('createUser returned no user');
       id = data.user.id;
     }
@@ -93,7 +93,7 @@ function describe(err: unknown): string {
 
 function hint(message: string): string {
   if (/password/i.test(message)) {
-    return 'The password is rejected by your Auth password policy. Set DEMO_PASSWORD to one that meets it (letters, digits and symbols).';
+    return 'A demo password in src/lib/demo-accounts.json is rejected by your Auth password policy (minimum length / required character types).';
   }
   if (/Database error (creating|saving) new user/i.test(message)) {
     return 'The database refused the new user (the on-signup trigger raised). Open Supabase > Logs > Postgres Logs and look for the ERROR line, or run the queries in docs/DEPLOYMENT.md > Troubleshooting.';
