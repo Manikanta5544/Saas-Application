@@ -1,303 +1,263 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, LogOut, Minus, Plus, Search } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { NotesAPI, TenantsAPI } from '../lib/api';
-import { type Note } from '../lib/supabase';
+import type { Note } from '../lib/supabase';
+import { CAPABILITIES, ROLE_LABEL } from '../lib/roles';
+import { Brand } from '../ui/Brand';
+import { ToastRegion } from '../ui/Toasts';
+import { useToasts } from '../ui/useToasts';
 import { NotesList } from './NotesList';
-import { CreateNoteForm } from './CreateNoteForm';
-import { 
-  LogOut, 
-  Building2, 
-  Crown, 
-  User, 
-  Plus,
-  RefreshCw,
-  AlertCircle,
-  CheckCircle
-} from 'lucide-react';
+import { NoteDialog } from './NoteDialog';
+import { ConfirmDialog } from './ConfirmDialog';
+
+type NoteDialogState = { note: Note | null } | null;
 
 export function Dashboard() {
   const { user, signOut, refreshUser } = useAuth();
+  const { toasts, push } = useToasts();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [upgrading, setUpgrading] = useState(false);
-  const [upgradeSuccess, setUpgradeSuccess] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [query, setQuery] = useState('');
+  const [noteDialog, setNoteDialog] = useState<NoteDialogState>(null);
+  const [toDelete, setToDelete] = useState<Note | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const loadNotes = useCallback(async () => {
     try {
-      setError('');
-      const notesData = await NotesAPI.getNotes();
-      setNotes(notesData);
+      setLoadError('');
+      setNotes(await NotesAPI.getNotes());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load notes');
+      setLoadError(err instanceof Error ? err.message : 'Could not load notes.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadNotes();
+    void loadNotes();
   }, [loadNotes]);
 
-  const handleCreateNote = async (title: string, content: string) => {
-    try {
-      setError('');
-      await NotesAPI.createNote(title, content);
-      await loadNotes();
-      setShowCreateForm(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create note');
-    }
-  };
-
-  const handleDeleteNote = async (id: string) => {
-    setError('');
-    try {
-      await NotesAPI.deleteNote(id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete note');
-    }
-    await loadNotes();
-  };
-
-  const handleUpgrade = async () => {
-    if (!user?.tenant) return;
-
-    setUpgrading(true);
-    try {
-      await TenantsAPI.upgradeTenant(user.tenant.slug);
-      await refreshUser();
-      setError('');
-      setUpgradeSuccess(true);
-      setTimeout(() => setUpgradeSuccess(false), 3000);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to upgrade subscription');
-    } finally {
-      setUpgrading(false);
-    }
-  };
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return notes;
+    return notes.filter((n) => n.title.toLowerCase().includes(q) || (n.content ?? '').toLowerCase().includes(q));
+  }, [notes, query]);
 
   if (!user) return null;
 
-  const isAdmin = user.profile?.role === 'admin';
+  const role = user.profile?.role ?? 'member';
+  const isAdmin = role === 'admin';
   const tenant = user.tenant;
-  const isFreePlan = tenant?.subscription_plan === 'free';
-  const noteLimit = tenant?.note_limit ?? 3;
-  const isDemo = tenant?.is_demo ?? false;
-  const canCreateNote = !isFreePlan || notes.length < noteLimit;
+  const isFree = tenant?.subscription_plan !== 'pro';
+  const limit = tenant?.note_limit ?? 3;
+  const isFull = isFree && notes.length >= limit;
+  const used = Math.min(notes.length, limit);
 
-  const getTenantColor = (slug: string) => {
-    return slug === 'acme' ? 'blue' : 'green';
+  const saveNote = async (title: string, content: string) => {
+    const editing = noteDialog?.note;
+    if (editing) await NotesAPI.updateNote(editing.id, title, content);
+    else await NotesAPI.createNote(title, content);
+    await loadNotes();
+    setNoteDialog(null);
+    push(editing ? 'Changes saved.' : 'Note created.');
   };
 
-  const tenantColor = getTenantColor(tenant?.slug || 'acme');
-  const colorClasses = {
-    blue: {
-      bg: 'bg-blue-600',
-      hover: 'hover:bg-blue-700',
-      text: 'text-blue-600',
-      border: 'border-blue-200',
-      bgLight: 'bg-blue-50',
-    },
-    green: {
-      bg: 'bg-green-600',
-      hover: 'hover:bg-green-700',
-      text: 'text-green-600',
-      border: 'border-green-200',
-      bgLight: 'bg-green-50',
-    },
+  const deleteNote = async () => {
+    if (!toDelete) return;
+    await NotesAPI.deleteNote(toDelete.id);
+    await loadNotes();
+    setToDelete(null);
+    push('Note deleted.');
   };
 
-  const colors = colorClasses[tenantColor];
+  const upgrade = async () => {
+    if (!tenant) return;
+    await TenantsAPI.upgradeTenant(tenant.slug);
+    await refreshUser();
+    setUpgradeOpen(false);
+    push(`${tenant.name} is now on Pro.`);
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900">NotesApp</h1>
-              <div className="flex items-center space-x-2">
-                <Building2 className={`h-5 w-5 ${colors.text}`} />
-                <span className="font-semibold">{tenant?.name}</span>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                  isFreePlan 
-                    ? 'bg-gray-100 text-gray-700' 
-                    : 'bg-yellow-100 text-yellow-800'
-                }`}>
-                  {isFreePlan ? 'Free' : 'Pro'}
-                </span>
-              </div>
-            </div>
+    <div data-tenant={tenant?.slug}>
+      {tenant?.is_demo && (
+        <div className="notice" role="note">
+          <p>You are in a demo workspace. It resets every night, notes are capped, and accounts cannot be changed. Keep private data out.</p>
+        </div>
+      )}
 
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2 text-sm text-gray-600">
-                <User className="h-4 w-4" />
-                <span>{user.email}</span>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                  isAdmin 
-                    ? 'bg-purple-100 text-purple-700' 
-                    : 'bg-green-100 text-green-700'
-                }`}>
-                  {isAdmin ? 'Admin' : 'Member'}
-                </span>
-              </div>
-              
-              <button
-                onClick={signOut}
-                className="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Sign Out</span>
-              </button>
+      <header className="app-bar">
+        <div className="app-bar-inner">
+          <div className="bar-left">
+            <Brand />
+            <div className="workspace-chip">
+              <span className="swatch" aria-hidden="true" />
+              <b>{tenant?.name}</b>
+              <span className="pill" data-plan={isFree ? 'free' : 'pro'}>{isFree ? 'Free' : 'Pro'}</span>
             </div>
+          </div>
+          <div className="bar-right">
+            <div className="who">
+              <span className="avatar" aria-hidden="true">{user.email.charAt(0)}</span>
+              <span className="who-text">
+                <span>{user.email}</span>
+                <span>{ROLE_LABEL[role]}</span>
+              </span>
+            </div>
+            <button className="btn btn-secondary" onClick={() => void signOut()} aria-label="Sign out">
+              <LogOut size={16} aria-hidden="true" />
+              <span className="hide-sm">Sign out</span>
+            </button>
           </div>
         </div>
       </header>
 
-      {isDemo && (
-        <div role="note" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-            Demo workspace: data and the plan reset automatically every day, notes are capped, and accounts cannot be
-            changed. Do not store anything private here.
-          </div>
-        </div>
-      )}
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Subscription Status & Actions */}
-        <div className="bg-white rounded-lg shadow-sm border p-6 mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">Subscription Status</h2>
-              <div className="flex items-center space-x-4 text-sm text-gray-600">
-                <span>Plan: <strong>{isFreePlan ? 'Free' : 'Pro'}</strong></span>
-                <span>
-                  Notes: <strong>{notes.length}</strong>
-                  {isFreePlan ? ` / ${noteLimit}` : isDemo ? ' (Unlimited, demo fair-use cap 100)' : ' (Unlimited)'}
-                </span>
-              </div>
-              
-              {isFreePlan && (
-                <div className="mt-2">
-                  <div className={"w-64 h-2 " + colors.bgLight + " rounded-full overflow-hidden"}>
-                    <div 
-                      className={"h-full " + colors.bg + " transition-all duration-300"}
-                      style={{ width: `${Math.min((notes.length / noteLimit) * 100, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {isAdmin && isFreePlan && (
-              <div className="text-right">
-                <p className="text-sm text-gray-600 mb-3">
-                  Upgrade to Pro for unlimited notes!
-                </p>
-                <button
-                  onClick={handleUpgrade}
-                  disabled={upgrading}
-                  className={`flex items-center space-x-2 ${colors.bg} text-white px-6 py-2 rounded-lg font-medium ${colors.hover} focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
-                >
-                  <Crown className="h-4 w-4" />
-                  <span>{upgrading ? 'Upgrading...' : 'Upgrade to Pro'}</span>
-                </button>
-              </div>
-            )}
-            {!isAdmin && isFreePlan && (
-              <p className="text-sm text-gray-600 text-right max-w-xs">
-                Free plan limit reached? Ask a workspace admin to upgrade to Pro.
-              </p>
-            )}
-          </div>
-
-          {upgradeSuccess && (
-            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center space-x-2 text-green-700">
-              <CheckCircle className="h-5 w-5" />
-              <span>Upgraded to Pro. The 3-note limit is lifted.</span>
-            </div>
-          )}
-        </div>
-
-        {/* Error Display */}
-        {error && (
-          <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700">
-            <AlertCircle className="h-5 w-5" />
-            <span>{error}</span>
-            <button
-              onClick={() => setError('')}
-              aria-label="Dismiss error"
-              className="ml-auto text-red-500 hover:text-red-700"
-            >
-              ×
+      <div className="shell">
+        <main>
+          <div className="main-head">
+            <h1>
+              Notes
+              {!loading && <span className="count">{notes.length}</span>}
+            </h1>
+            <button className="btn btn-primary" onClick={() => setNoteDialog({ note: null })} disabled={isFull || loading}>
+              <Plus size={18} aria-hidden="true" />
+              New note
             </button>
           </div>
-        )}
 
-        {/* Notes Section */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-6 border-b">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-gray-900">Your Notes</h2>
-              <div className="flex items-center space-x-3">
-                <button
-                  onClick={loadNotes}
-                  className="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  <span>Refresh</span>
-                </button>
-                
-                <button
-                  onClick={() => setShowCreateForm(!showCreateForm)}
-                  disabled={!canCreateNote}
-                  className={`flex items-center space-x-2 ${colors.bg} text-white px-4 py-2 rounded-lg font-medium ${colors.hover} focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>New Note</span>
-                </button>
-              </div>
-            </div>
+          {isFull && (
+            <p className="callout" role="status">
+              This workspace has used all {limit} notes on the Free plan.{' '}
+              {isAdmin ? 'Upgrade to Pro to add more.' : 'Ask an admin to upgrade it to Pro.'}
+            </p>
+          )}
 
-            {!canCreateNote && isFreePlan && (
-              <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
-                You've reached the {noteLimit}-note limit for the Free plan. 
-                {isAdmin && ' Upgrade to Pro for unlimited notes.'}
-              </div>
-            )}
-          </div>
-
-          <div className="p-6">
-            {showCreateForm && (
-              <div className="mb-6">
-                <CreateNoteForm
-                  onSubmit={handleCreateNote}
-                  onCancel={() => setShowCreateForm(false)}
+          {notes.length > 0 && (
+            <div className="toolbar">
+              <div className="search">
+                <Search size={18} aria-hidden="true" />
+                <label className="sr-only" htmlFor="search">Search notes</label>
+                <input
+                  id="search"
+                  className="input"
+                  type="search"
+                  placeholder="Search notes"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
-            )}
+            </div>
+          )}
 
-            {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <RefreshCw className="h-6 w-6 animate-spin text-gray-400" />
-                <span className="ml-2 text-gray-600">Loading notes...</span>
+          {loading ? (
+            <div className="notes" aria-busy="true" aria-label="Loading notes">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="skeleton"><i /><i /></div>
+              ))}
+            </div>
+          ) : loadError ? (
+            <div className="notes">
+              <div className="empty">
+                <h2>Notes did not load</h2>
+                <p>{loadError}</p>
+                <button className="btn btn-secondary" onClick={() => { setLoading(true); void loadNotes(); }}>Try again</button>
               </div>
+            </div>
+          ) : notes.length === 0 ? (
+            <div className="notes">
+              <div className="empty">
+                <h2>No notes in {tenant?.name} yet</h2>
+                <p>Notes you write here are visible to your workspace and nobody else.</p>
+                <button className="btn btn-primary" onClick={() => setNoteDialog({ note: null })}>Write the first note</button>
+              </div>
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="notes">
+              <div className="empty">
+                <h2>No matches</h2>
+                <p>Nothing in this workspace matches “{query}”.</p>
+                <button className="btn btn-secondary" onClick={() => setQuery('')}>Clear search</button>
+              </div>
+            </div>
+          ) : (
+            <NotesList
+              notes={visible}
+              currentUserId={user.id}
+              isAdmin={isAdmin}
+              onEdit={(note) => setNoteDialog({ note })}
+              onDelete={setToDelete}
+            />
+          )}
+        </main>
+
+        <aside className="side" aria-label="Workspace">
+          <section className="panel">
+            <h2>{isFree ? 'Free plan' : 'Pro plan'}</h2>
+            {isFree ? (
+              <>
+                <div className="usage"><b>{notes.length}</b><span>of {limit} notes used</span></div>
+                {limit <= 10 ? (
+                  <div className="meter" data-full={isFull ? '' : undefined} aria-hidden="true">
+                    {Array.from({ length: limit }, (_, i) => <i key={i} data-on={i < used ? '' : undefined} />)}
+                  </div>
+                ) : (
+                  <div className="meter-bar" aria-hidden="true"><i style={{ width: `${(used / limit) * 100}%` }} /></div>
+                )}
+                {isAdmin ? (
+                  <button className="btn btn-primary" onClick={() => setUpgradeOpen(true)}>Upgrade to Pro</button>
+                ) : (
+                  <p className="panel-note">Only workspace admins can change the plan.</p>
+                )}
+              </>
             ) : (
-              <NotesList
-                notes={notes}
-                currentUserId={user.id}
-                isAdmin={isAdmin}
-                onDelete={handleDeleteNote}
-                onUpdated={loadNotes}
-                onError={setError}
-              />
+              <>
+                <div className="usage"><b>{notes.length}</b><span>notes, no plan limit</span></div>
+                {tenant?.is_demo && <p className="panel-note">Demo workspaces are capped at 100 notes.</p>}
+              </>
             )}
-          </div>
-        </div>
-      </main>
+          </section>
+
+          <section className="panel">
+            <h2>Your access as {ROLE_LABEL[role].toLowerCase()}</h2>
+            <ul className="caps" style={{ fontSize: '0.875rem', gap: 8 }}>
+              {CAPABILITIES.map((c) => {
+                const allowed = c.roles.includes(role);
+                return (
+                  <li key={c.id} data-allowed={allowed}>
+                    {allowed ? <Check size={16} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}
+                    <span>
+                      {c.label}
+                      <span className="sr-only">{allowed ? ' (allowed)' : ' (not allowed)'}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      <NoteDialog open={noteDialog !== null} note={noteDialog?.note ?? null} onClose={() => setNoteDialog(null)} onSave={saveNote} />
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Delete this note?"
+        body={toDelete ? `“${toDelete.title}” will be removed for everyone in ${tenant?.name}. This cannot be undone.` : ''}
+        confirmLabel="Delete note"
+        danger
+        onClose={() => setToDelete(null)}
+        onConfirm={deleteNote}
+      />
+      <ConfirmDialog
+        open={upgradeOpen}
+        title={`Upgrade ${tenant?.name} to Pro?`}
+        body={`This lifts the ${limit}-note limit for everyone in the workspace.${tenant?.is_demo ? ' Demo workspaces return to Free every night.' : ''}`}
+        confirmLabel="Upgrade to Pro"
+        onClose={() => setUpgradeOpen(false)}
+        onConfirm={upgrade}
+      />
+      <ToastRegion toasts={toasts} />
     </div>
   );
 }
