@@ -16,7 +16,7 @@
     "test:e2e": "playwright test"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
