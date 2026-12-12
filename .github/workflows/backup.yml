@@ -26,7 +26,7 @@ jobs:
             | gzip -9 \
             | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "backup-$(date -u +%F).sql.gz.gpg"
           ls -l backup-*.gpg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: db-backup
           path: backup-*.gpg
