@@ -15,12 +15,12 @@ INSERT INTO auth.users (id, email, raw_app_meta_data) VALUES
 -- ---- 1. accounts are invite-only: no profile means no tenant means no access ------
 -- (GoTrue writes app_metadata after the INSERT, so the trigger tolerates a missing slug.)
 INSERT INTO auth.users (id, email) VALUES ('00000000-0000-0000-0000-0000000000c1', 'stranger@evil.example');
-INSERT INTO auth.users (email, raw_user_meta_data)
-  VALUES ('x@evil.example', '{"tenant_slug":"acme","role":"admin"}');   -- user_metadata is attacker-controlled
-SELECT t.throws($$INSERT INTO auth.users (email, raw_app_meta_data)
-                  VALUES ('y@evil.example', '{"tenant_slug":"nope"}')$$, 'UNKNOWN_TENANT');
-SELECT t.throws($$INSERT INTO auth.users (email, raw_app_meta_data)
-                  VALUES ('y@evil.example', '{"tenant_slug":"acme","role":"root"}')$$, 'INVALID_ROLE');
+INSERT INTO auth.users (id, email, raw_user_meta_data)
+  VALUES (gen_random_uuid(), 'x@evil.example', '{"tenant_slug":"acme","role":"admin"}');   -- user_metadata is attacker-controlled
+SELECT t.throws($$INSERT INTO auth.users (id, email, raw_app_meta_data)
+                  VALUES (gen_random_uuid(), 'y@evil.example', '{"tenant_slug":"nope"}')$$, 'UNKNOWN_TENANT');
+SELECT t.throws($$INSERT INTO auth.users (id, email, raw_app_meta_data)
+                  VALUES (gen_random_uuid(), 'y@evil.example', '{"tenant_slug":"acme","role":"root"}')$$, 'INVALID_ROLE');
 SELECT t.eq((SELECT count(*)::int FROM public.user_profiles), 4, 'strangers and forged user_metadata get no profile');
 SELECT t.login('00000000-0000-0000-0000-0000000000c1');
 SELECT t.eq((SELECT count(*)::int FROM public.notes), 0, 'profile-less user sees no notes');
