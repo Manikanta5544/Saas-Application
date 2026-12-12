@@ -7,4 +7,9 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS --retry 3 --retry-delay 10 "${{ secrets.APP_URL }}/api/health?deep=1"
+      - name: Ping the app and the database
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 -H "x-health-token: ${HEALTH_TOKEN}" "${APP_URL}/api/health?deep=1"

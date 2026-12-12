@@ -42,7 +42,7 @@ const t0 = Date.now();
 const health = await api('/health');
 check('GET /health', health.status === 200 && health.json?.status === 'ok', JSON.stringify(health.json));
 check(`first response in ${Date.now() - t0} ms`, Date.now() - t0 < 8000);
-const deep = await api('/api/health?deep=1');
+const deep = await api('/api/health?deep=1', { headers: process.env.HEALTH_TOKEN ? { 'x-health-token': process.env.HEALTH_TOKEN } : {} });
 check('deep health reaches the database', deep.status === 200 && deep.json?.db === 'ok', String(deep.status));
 check('API responses are not cacheable', health.headers.get('cache-control') === 'no-store');
 check('nosniff header', health.headers.get('x-content-type-options') === 'nosniff');
@@ -96,8 +96,16 @@ check('owner deletes own note', (await api(`/api/notes/${noteId}`, { method: 'DE
 if (SB && KEY) {
   const sb = (path, { method = 'GET', token, body, headers = {} } = {}) =>
     fetch(SB + path, { method, headers: { apikey: KEY, 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? KEY}`, ...headers }, body: body && JSON.stringify(body) });
-  const signup = await sb('/auth/v1/signup', { method: 'POST', body: { email: `stranger-${Date.now()}@example.com`, password: 'Str0ng-passw0rd!' } });
-  check('self sign-up is rejected', signup.status >= 400, String(signup.status));
+  // Sign-ups are open by design (invite-gated). The one dangerous setting is auto-confirm:
+  // with it on, anyone could claim an invited address without owning the inbox.
+  const settings = await (await sb('/auth/v1/settings')).json();
+  check('email confirmation is required (mailer_autoconfirm is off)', settings.mailer_autoconfirm === false, String(settings.mailer_autoconfirm));
+  const setPlan = await sb('/rest/v1/rpc/set_plan', { method: 'POST', token: admin.access_token, body: { p_tenant: admin.user.tenant.id, p_plan: 'pro' } });
+  check('set_plan is not callable by users', setPlan.status >= 400, String(setPlan.status));
+  const invite = await sb('/rest/v1/rpc/invite_member', { method: 'POST', token: member.access_token, body: { p_email: 'x@example.com', p_role: 'admin' } });
+  check('a member cannot invite anyone', invite.status >= 400, String(invite.status));
+  const events = await sb('/rest/v1/tenant_events?select=id', { token: member.access_token });
+  check('a member cannot read the activity log', events.status >= 400 || (await events.json()).length === 0, String(events.status));
   const anonRead = await sb('/rest/v1/notes?select=id');
   check('anonymous cannot read notes', anonRead.status === 401 || anonRead.status === 403 || (await anonRead.json()).length === 0, String(anonRead.status));
   const promote = await sb(`/rest/v1/user_profiles?id=eq.${member.user.id}`, { method: 'PATCH', token: member.access_token, body: { role: 'admin' }, headers: { Prefer: 'return=representation' } });

@@ -21,8 +21,10 @@ tenant edits, 20 writes/minute per user, 100 notes per tenant even on Pro.
 
 - Free: 3 notes per tenant. Pro: no plan limit (demo tenants: fair-use cap of 100). Only an admin can upgrade, only their own tenant.
 - Members edit and delete their own notes. Admins can additionally delete any note in their tenant.
-- Users cannot change their role or tenant. Accounts are invite-only (created by an operator through `npm run seed:demo` or the Supabase dashboard).
-- Not implemented: inviting users from the UI.
+- Anyone can sign up (email confirmation required). They join a workspace only through an invitation for their confirmed email, or start their own. Admins invite people, change roles and remove members (seat limits: Free 5, Pro 25; a workspace always keeps one admin).
+- Notes can be shared with the workspace or kept private to the author. Deleting a note has a 6-second undo.
+- Pro is set by the operator (`set_plan`); workspace admins can request it. Demo workspaces keep a one-click upgrade.
+- Settings: export your data, sign out everywhere, delete your account.
 
 ## REST API (Vercel functions)
 
@@ -39,7 +41,8 @@ npm run dev
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-DB tests (need Postgres 16): load `supabase/tests/00_supabase_shim.sql`, the migrations, then `rls_test.sql`; `PGURL=... bash supabase/tests/concurrency.sh`.
-CI runs all of it.
+DB tests (need Postgres 16): `PGURL=postgresql://user@host:port/db bash supabase/tests/run_all.sh` builds the schema from scratch and runs every SQL test.
+Browser tests (mocked Supabase, no secrets): `npx playwright install chromium && npm run test:e2e`.
+CI runs all of it, and repeats the SQL tests on a real local Supabase stack.
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/SECURITY.md](docs/SECURITY.md).
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md).

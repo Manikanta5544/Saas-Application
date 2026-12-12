@@ -1,0 +1,12 @@
+# Minimal CLI config so `supabase start` (CI, local) and `supabase db push` (deploy) work.
+# Everything else uses the CLI defaults. Hosted-project auth settings live in the dashboard.
+project_id = "saas-application"
+
+[db]
+major_version = 15
+
+[auth]
+enable_signup = true
+
+[auth.email]
+enable_confirmations = true

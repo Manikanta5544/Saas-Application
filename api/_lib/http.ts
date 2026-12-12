@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { loadConfig, type Config } from './config.js';
 import type { ApiRequest, ApiResponse, Handler } from './types.js';
 import type { ApiFailure } from './errors.js';
@@ -44,6 +45,10 @@ export function readJson(req: ApiRequest): unknown {
 /** Wraps an endpoint with CORS, security headers, method filtering and error handling. */
 export function route(methods: string[], handler: Handler): Handler {
   return async (req, res) => {
+    const incoming = req.headers['x-request-id'];
+    const given = Array.isArray(incoming) ? incoming[0] : incoming;
+    const requestId = given && /^[\w-]{8,64}$/.test(given) ? given : randomUUID();
+    res.setHeader('X-Request-Id', requestId);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -64,7 +69,7 @@ export function route(methods: string[], handler: Handler): Handler {
         fail(res, { status: 400, code: 'VALIDATION_FAILED', message: err.message });
         return;
       }
-      console.error('unhandled_error', err instanceof Error ? err.name : 'unknown');
+      console.error('unhandled_error', JSON.stringify({ requestId, name: err instanceof Error ? err.name : 'unknown' }));
       fail(res, { status: 500, code: 'INTERNAL', message: 'Internal server error' });
     }
   };

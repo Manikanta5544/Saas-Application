@@ -32,14 +32,35 @@ jobs:
       PGURL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
-      - name: Apply shim and migrations
+      - name: Build the database and run every SQL test
+        run: bash supabase/tests/run_all.sh
+  # The shim above is plain Postgres. This job repeats the same tests on the real Supabase
+  # stack (GoTrue, PostgREST roles, auth schema) so a shim/real drift shows up here.
+  db-supabase:
+    runs-on: ubuntu-latest
+    continue-on-error: true   # advisory until it has been green on the real stack at least once
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,inbucket,mailpit
+      - name: Run the SQL tests against the local stack
         run: |
-          psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/tests/00_supabase_shim.sql
-          for f in supabase/migrations/*.sql; do psql "$PGURL" -v ON_ERROR_STOP=1 -f "$f"; done
-      - name: RLS and privilege tests
-        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
-      - name: Concurrency test
-        run: bash supabase/tests/concurrency.sh
+          URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          psql "$URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
+          psql "$URL" -v ON_ERROR_STOP=1 -f supabase/tests/product_test.sql
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
   secrets:
     runs-on: ubuntu-latest
     steps:

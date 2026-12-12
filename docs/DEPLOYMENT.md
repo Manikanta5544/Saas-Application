@@ -1,23 +1,41 @@
 # Deployment (free tiers, always on)
 
 ## 1. Supabase
-1. Create a project (note the URL, anon key, service-role key).
-2. Apply migrations in order: `supabase link --project-ref <ref> && supabase db push`, or paste each file of `supabase/migrations/` into the SQL editor.
-3. Authentication -> Providers -> Email: **disable "Allow new users to sign up"**, enable "Secure password change", minimum password length 8+.
-4. Seed demo accounts from your machine (the service-role key stays local; the script also reads a local `.env`):
+1. Create a project (note the URL, anon key and the database password).
+2. Apply migrations in order. Preferred: GitHub Actions -> **Apply migrations** (needs `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`). Fallback: paste each file of `supabase/migrations/` into the SQL editor.
+   If you already pasted earlier migrations by hand, tell the CLI they ran first: `supabase migration repair --status applied 20250913041057 20261210120000 20261211000000`, then push.
+3. Authentication settings (dashboard). These are not in git, so re-check them after any project change:
+   - Sign In / Providers -> Email: **Allow new users to sign up = ON**, **Confirm email = ON** (required: an invitation is matched to a *confirmed* address, and the smoke test fails if auto-confirm is on), password length 10+.
+   - URL Configuration: Site URL = your Vercel URL; add it to Redirect URLs (confirmation and reset links return there).
+   - Attack Protection: turn on CAPTCHA (Cloudflare Turnstile, free). Put the secret in Supabase, the site key in Vercel as `VITE_TURNSTILE_SITE_KEY`.
+   - SMTP Settings: **set a custom SMTP provider**. Supabase's built-in sender allows only a few emails per hour and is meant for testing. Any free tier works (Resend, Brevo, Mailtrap). Until it is set, confirmation and reset emails will be throttled.
+4. Seed demo accounts from your machine (the service-role/secret key stays local):
    `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed:demo`
-   Demo passwords come from `src/lib/demo-accounts.json` (one per account) and must satisfy your Auth password policy; change them there, then re-run the seed.
+   Demo passwords come from `src/lib/demo-accounts.json`.
+   Re-run the seed after applying a new migration that touches demo data.
+5. Real plan changes (no payment provider): from your machine, with the secret key,
+   `select public.set_plan('<tenant uuid>', 'pro');` in the SQL editor (it only runs as the service role). The workspace admin's "Request Pro" click shows up as `upgrade_requested` in the activity log.
 
 ## 2. Vercel
-Import the repo. Set for Production: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE=true`, optionally `ALLOWED_ORIGINS=https://<your-app>.vercel.app`. The API falls back to the `VITE_` URL and key, so `SUPABASE_URL` / `SUPABASE_ANON_KEY` are optional.
-**Do not** add the service-role key. Redeploy after setting variables (Vite inlines `VITE_*` at build time).
+Import the repo. Production variables:
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (required)
+- `VITE_DEMO_MODE=false` for a real launch; leave `true` only while the demo picker should be shown
+- `VITE_TURNSTILE_SITE_KEY` (optional, with CAPTCHA enabled in Supabase), `VITE_CONTACT_EMAIL` (shown on the legal pages)
+- `HEALTH_TOKEN` (optional): random string; the deep health check then requires the `x-health-token` header
+- `ALLOWED_ORIGINS=https://<your-app>.vercel.app` (optional)
+**Do not** add the service-role/secret key. Functions run in `bom1` (Mumbai); pick the Supabase region nearest to it when you create the project.
 
 ## 3. GitHub secrets (Settings -> Secrets -> Actions)
-`APP_URL` (keep-alive), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (daily demo reset).
+| Secret | Used by |
+| --- | --- |
+| `APP_URL`, `HEALTH_TOKEN` | keep-alive (same token as Vercel, if set) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | daily demo reset |
+| `SUPABASE_DB_URL` (session-pooler URI), `BACKUP_PASSPHRASE` | nightly backup |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | apply migrations |
 Scheduled workflows pause after 60 days without repo activity; re-enable or push a commit.
 
 ## 4. Verify
-`SUPABASE_URL=... SUPABASE_ANON_KEY=... node scripts/smoke-live.mjs https://<your-app>.vercel.app`
+`SUPABASE_URL=... SUPABASE_ANON_KEY=... [HEALTH_TOKEN=...] node scripts/smoke-live.mjs https://<your-app>.vercel.app`
 
 ## Free-tier budget
 - Supabase pauses after 7 idle days: `keepalive.yml` pings `/api/health?deep=1` every 12 h (about 60 function calls/month).
