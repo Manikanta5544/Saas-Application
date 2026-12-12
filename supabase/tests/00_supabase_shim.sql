@@ -10,6 +10,7 @@ CREATE SCHEMA IF NOT EXISTS auth;
 CREATE TABLE IF NOT EXISTS auth.users (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email              text,
+  email_confirmed_at timestamptz,
   raw_app_meta_data  jsonb NOT NULL DEFAULT '{}'::jsonb,
   raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
 );
