@@ -41,7 +41,7 @@ jobs:
     continue-on-error: true   # advisory until it has been green on the real stack at least once
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with: { version: latest }
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,inbucket,mailpit
       - name: Run the SQL tests against the local stack
