@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/useAuth';
-import { Brand } from '../ui/Brand';
+import { AuthFrame, LegalLinks } from './AuthFrame';
 import { DemoPicker, type DemoAccount } from './DemoPicker';
 
 // The demo picker is on by default and can be switched off for a real deployment.
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
-
-const RULES = [
-  ['Workspaces are sealed', 'A note written in Acme never shows up in Globex, not even to an admin.'],
-  ['Authors own their notes', 'Anyone can read the workspace, only the author edits, and admins can remove any note.'],
-  ['Free holds three notes', 'An admin can upgrade the workspace to Pro to lift the limit.'],
-];
 
 export function LoginForm() {
   const { signIn } = useAuth();
@@ -53,33 +47,9 @@ export function LoginForm() {
   };
 
   return (
-    <div className="auth auth-root">
-      <section className="auth-story">
-        <Brand />
-        <div>
-          <h1 className="auth-headline">A private notebook for every team.</h1>
-          <p className="auth-lede">
-            Each workspace keeps its notes to itself. Teammates write, admins manage the plan, and the database
-            enforces who can see what.
-          </p>
-        </div>
-        <ul className="rules">
-          {RULES.map(([title, text]) => (
-            <li key={title}>
-              <strong>{title}</strong>
-              <span>{text}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <main className="auth-panel">
-        <div className="auth-card">
+    <AuthFrame>
           <div>
             <h2>Sign in</h2>
-            <p className="fine" style={{ marginTop: 6 }}>
-              Use the email your workspace admin invited.
-            </p>
           </div>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -100,9 +70,12 @@ export function LoginForm() {
               />
             </div>
             <div className="field">
-              <label className="label" htmlFor="password">
-                Password
-              </label>
+              <div className="field-row">
+                <label className="label" htmlFor="password">
+                  Password
+                </label>
+                <a className="fine" href="#/forgot">Forgot password?</a>
+              </div>
               <input
                 id="password"
                 className="input"
@@ -132,9 +105,10 @@ export function LoginForm() {
               </button>
             </>
           )}
-          <p className="fine">There is no public sign-up. Workspace admins create accounts.</p>
-        </div>
-      </main>
+          <p className="fine">
+            New here? <a href="#/signup">Create an account</a>. Invited by a teammate? Sign up with the invited email.
+          </p>
+          <LegalLinks />
 
       {DEMO_MODE && (
         <DemoPicker
@@ -146,6 +120,6 @@ export function LoginForm() {
           onFill={fill}
         />
       )}
-    </div>
+    </AuthFrame>
   );
 }

@@ -32,3 +32,11 @@ describe('mapDbError', () => {
     expect(JSON.stringify(f)).not.toContain('secret_table');
   });
 });
+
+describe('new governance codes', () => {
+  it('maps billing to 402 and conflicts to 409', () => {
+    expect(mapDbError({ message: 'BILLING_REQUIRED: x' }).status).toBe(402);
+    expect(mapDbError({ message: 'LAST_ADMIN: x' }).status).toBe(409);
+    expect(mapDbError({ message: 'SEATS_FULL: x' }).status).toBe(409);
+  });
+});

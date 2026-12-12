@@ -48,3 +48,10 @@ describe('parsePaging', () => {
     expect(parsePaging({ limit: 'abc' })).toEqual({ limit: 50, offset: 0 });
   });
 });
+
+describe('note visibility', () => {
+  it('accepts workspace and private, rejects anything else', () => {
+    expect(parseNoteInput({ title: 't', visibility: 'private' })).toEqual({ title: 't', content: '', visibility: 'private' });
+    expect(() => parseNoteInput({ title: 't', visibility: 'public' })).toThrow(ValidationError);
+  });
+});

@@ -22,6 +22,20 @@ const KNOWN: Record<string, { status: number; retryAfter?: number }> = {
   PROFILE_NOT_FOUND: { status: 404 },
   AUTH_REQUIRED: { status: 401 },
   NO_TENANT: { status: 403 },
+  BILLING_REQUIRED: { status: 402 },
+  EMAIL_NOT_CONFIRMED: { status: 403 },
+  NO_INVITATION: { status: 404 },
+  NOT_FOUND: { status: 404 },
+  ALREADY_IN_WORKSPACE: { status: 409 },
+  ALREADY_MEMBER: { status: 409 },
+  SEATS_FULL: { status: 409 },
+  LAST_ADMIN: { status: 409 },
+  LAST_ADMIN_HAS_MEMBERS: { status: 409 },
+  DEMO_LOCKED: { status: 403 },
+  INVITES_DISABLED_IN_DEMO: { status: 403 },
+  INVALID_NAME: { status: 400 },
+  INVALID_EMAIL: { status: 400 },
+  INVALID_ROLE: { status: 400 },
 };
 
 /** Translates a Supabase/PostgREST/Postgres error into a safe HTTP failure.

@@ -10,7 +10,7 @@ if (!supabaseUrl || !supabaseKey) {
 // The anon key is public by design. What protects data is row level security and the
 // database functions in supabase/migrations, never the secrecy of this key.
 export const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
 export type Plan = 'free' | 'pro';
@@ -37,14 +37,40 @@ export interface UserProfile {
   tenant?: Tenant;
 }
 
+export type Visibility = 'workspace' | 'private';
+
 export interface Note {
   id: string;
   title: string;
   content: string | null;
   user_id: string;
   tenant_id: string;
+  visibility: Visibility;
   created_at: string;
   updated_at: string;
+}
+
+export interface Invite {
+  id: string;
+  email: string;
+  role: Role;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface TenantEvent {
+  id: number;
+  actor_id: string | null;
+  event: string;
+  detail: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface Usage {
+  notes: number;
+  members: number;
+  member_limit: number;
+  pending_invites: number;
 }
 
 export interface User {

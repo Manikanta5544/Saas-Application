@@ -1,27 +1,17 @@
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './contexts/useAuth';
+import { useRoute } from './lib/route';
 import { LoginForm } from './components/LoginForm';
+import { SignUp } from './components/SignUp';
+import { ForgotPassword } from './components/ForgotPassword';
+import { PasswordRecovery } from './components/PasswordRecovery';
+import { Onboarding } from './components/Onboarding';
 import { Dashboard } from './components/Dashboard';
-import { Brand } from './ui/Brand';
-
-function NoWorkspace({ email, onSignOut }: { email: string; onSignOut: () => void }) {
-  return (
-    <main className="center-screen auth-root">
-      <div className="center-card">
-        <Brand />
-        <h1 style={{ fontSize: '1.75rem' }}>No workspace yet</h1>
-        <p>
-          {email} is signed in, but it is not part of a workspace. Ask a workspace admin to add you, then sign in
-          again.
-        </p>
-        <button className="btn btn-primary" onClick={onSignOut}>Sign out</button>
-      </div>
-    </main>
-  );
-}
+import { Privacy, Terms } from './components/Legal';
 
 function AppContent() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, recovery } = useAuth();
+  const [route] = useRoute();
 
   if (loading) {
     return (
@@ -31,8 +21,15 @@ function AppContent() {
     );
   }
 
-  if (!user) return <LoginForm />;
-  if (!user.profile) return <NoWorkspace email={user.email} onSignOut={() => void signOut()} />;
+  if (user && recovery) return <PasswordRecovery />;
+  if (!user) {
+    if (route === '/signup') return <SignUp />;
+    if (route === '/forgot') return <ForgotPassword />;
+    if (route === '/privacy') return <Privacy />;
+    if (route === '/terms') return <Terms />;
+    return <LoginForm />;
+  }
+  if (!user.profile) return <Onboarding />;
   return <Dashboard />;
 }
 

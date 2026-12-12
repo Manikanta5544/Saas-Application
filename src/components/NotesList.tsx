@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Lock, Pencil, Trash2 } from 'lucide-react';
 import type { Note } from '../lib/supabase';
 import { timeAgo } from '../lib/time';
 
@@ -22,6 +22,9 @@ export function NotesList({ notes, currentUserId, isAdmin, onEdit, onDelete }: P
               {note.content ? <p className="note-body">{note.content}</p> : null}
               <div className="note-meta">
                 <span className="by">{mine ? 'You' : 'Teammate'}</span>
+                {note.visibility === 'private' && (
+                  <span className="private"><Lock size={13} aria-hidden="true" />Only you</span>
+                )}
                 <time dateTime={note.created_at} title={new Date(note.created_at).toLocaleString()}>
                   {timeAgo(note.created_at)}
                 </time>

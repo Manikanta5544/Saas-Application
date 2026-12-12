@@ -10,6 +10,42 @@ export class AuthService {
     return this.getCurrentUser();
   }
 
+  /** Returns true when the project requires email confirmation before the first sign-in. */
+  static async signUp(email: string, password: string, captchaToken?: string): Promise<{ needsConfirmation: boolean }> {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: window.location.origin, captchaToken },
+    });
+    if (error) {
+      if (error.status === 429) throw new Error('Too many attempts. Please wait a few minutes.');
+      if (/password/i.test(error.message)) throw new Error('Choose a stronger password (10 or more characters).');
+      throw new Error('We could not create that account. Check the details and try again.');
+    }
+    return { needsConfirmation: !data.session };
+  }
+
+  static async resendConfirmation(email: string): Promise<void> {
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
+    if (error?.status === 429) throw new Error('Please wait a minute before asking for another email.');
+  }
+
+  /** Always resolves the same way so the form cannot be used to discover which emails have accounts. */
+  static async requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin, captchaToken });
+    if (error?.status === 429) throw new Error('Too many requests. Please wait a few minutes.');
+  }
+
+  static async updatePassword(password: string): Promise<void> {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw new Error(/same/i.test(error.message) ? 'Choose a password you have not used before.' : 'Could not update the password. Request a new reset link and try again.');
+  }
+
+  static async signOutEverywhere(): Promise<void> {
+    const { error } = await supabase.auth.signOut({ scope: 'global' });
+    if (error) throw new Error('Failed to sign out. Please try again.');
+  }
+
   static async signOut(): Promise<void> {
     const { error } = await supabase.auth.signOut();
     if (error) throw new Error('Failed to sign out. Please try again.');

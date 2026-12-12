@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Dialog } from '../ui/Dialog';
-import { NOTE_CONTENT_MAX, NOTE_TITLE_MAX, type Note } from '../lib/supabase';
+import { NOTE_CONTENT_MAX, NOTE_TITLE_MAX, type Note, type Visibility } from '../lib/supabase';
 
 interface Props {
   open: boolean;
   note: Note | null; // null = create
   onClose: () => void;
-  onSave: (title: string, content: string) => Promise<void>;
+  onSave: (title: string, content: string, visibility: Visibility) => Promise<void>;
 }
 
 export function NoteDialog({ open, note, onClose, onSave }: Props) {
@@ -21,6 +21,7 @@ export function NoteDialog({ open, note, onClose, onSave }: Props) {
 function NoteForm({ note, onClose, onSave }: Omit<Props, 'open'>) {
   const [title, setTitle] = useState(note?.title ?? '');
   const [content, setContent] = useState(note?.content ?? '');
+  const [visibility, setVisibility] = useState<Visibility>(note?.visibility ?? 'workspace');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,7 +31,7 @@ function NoteForm({ note, onClose, onSave }: Omit<Props, 'open'>) {
     setSaving(true);
     setError('');
     try {
-      await onSave(title.trim(), content);
+      await onSave(title.trim(), content, visibility);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the note.');
       setSaving(false);
@@ -76,6 +77,17 @@ function NoteForm({ note, onClose, onSave }: Omit<Props, 'open'>) {
           onChange={(e) => setContent(e.target.value)}
         />
       </div>
+      <fieldset className="visibility">
+        <legend className="label">Who can see this</legend>
+        <label className="choice">
+          <input type="radio" name="visibility" checked={visibility === 'workspace'} onChange={() => setVisibility('workspace')} />
+          <span><b>Everyone in the workspace</b><small>Teammates can read it. Only you can edit it.</small></span>
+        </label>
+        <label className="choice">
+          <input type="radio" name="visibility" checked={visibility === 'private'} onChange={() => setVisibility('private')} />
+          <span><b>Only me</b><small>Hidden from teammates and admins. It still counts toward the plan limit.</small></span>
+        </label>
+      </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions">
         <button type="button" className="btn btn-ghost" onClick={onClose} disabled={saving}>Cancel</button>

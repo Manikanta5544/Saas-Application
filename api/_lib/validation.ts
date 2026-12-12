@@ -10,11 +10,14 @@ export class ValidationError extends Error {}
 export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
 export const isSlug = (v: unknown): v is string => typeof v === 'string' && SLUG_RE.test(v);
 
-export function parseNoteInput(body: unknown): { title: string; content: string } {
+export function parseNoteInput(body: unknown): { title: string; content: string; visibility?: 'workspace' | 'private' } {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new ValidationError('Request body must be a JSON object');
   }
-  const { title, content } = body as Record<string, unknown>;
+  const { title, content, visibility } = body as Record<string, unknown>;
+  if (visibility !== undefined && visibility !== 'workspace' && visibility !== 'private') {
+    throw new ValidationError('Visibility must be workspace or private');
+  }
   if (typeof title !== 'string' || title.trim().length === 0) {
     throw new ValidationError('Title is required');
   }
@@ -28,7 +31,7 @@ export function parseNoteInput(body: unknown): { title: string; content: string 
   if (text.length > CONTENT_MAX) {
     throw new ValidationError(`Content must be at most ${CONTENT_MAX} characters`);
   }
-  return { title: title.trim(), content: text };
+  return visibility === undefined ? { title: title.trim(), content: text } : { title: title.trim(), content: text, visibility };
 }
 
 export function parseCredentials(body: unknown): { email: string; password: string } {
