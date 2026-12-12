@@ -341,3 +341,7 @@ a { color: var(--ink); text-underline-offset: 2px; }
 .legal-body h2 { font-size: 1.125rem; margin-top: 10px; }
 .legal-body p { color: var(--muted); }
 .legal { background: var(--canvas); min-height: 100vh; }
+.fine a, .check a, .legal-body a, .callout a { text-decoration: underline; text-decoration-color: var(--line-strong); }
+.fine a:hover, .check a:hover { text-decoration-color: currentColor; }
+.invite-form .select { min-height: 44px; }
+@media (prefers-color-scheme: dark) { .btn-danger, .toast[data-kind='error'] { color: #0e1117; } }
