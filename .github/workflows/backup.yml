@@ -20,12 +20,23 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          test -n "$SUPABASE_DB_URL" && test -n "$BACKUP_PASSPHRASE"
+          # `a && b` does not stop a `set -e` script when `a` fails, so each secret is checked on its own.
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "::error::Repository secret SUPABASE_DB_URL is missing. Add the Supabase session pooler connection string (Settings > Secrets and variables > Actions)."; exit 1
+          fi
+          if [ -z "${BACKUP_PASSPHRASE:-}" ]; then
+            echo "::error::Repository secret BACKUP_PASSPHRASE is missing. Add a long random passphrase and store a copy in a password manager."; exit 1
+          fi
+          out="backup-$(date -u +%F).sql.gz.gpg"
+          # Dump to a file first so a failed dump can never be encrypted into an empty-looking backup.
           /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" --no-owner --no-privileges \
             --schema=public --schema=auth --exclude-table=auth.audit_log_entries --exclude-table=auth.sessions --exclude-table=auth.refresh_tokens \
-            | gzip -9 \
-            | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "backup-$(date -u +%F).sql.gz.gpg"
-          ls -l backup-*.gpg
+            --file=dump.sql
+          test -s dump.sql
+          gzip -9 dump.sql
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$out" dump.sql.gz
+          rm -f dump.sql.gz
+          ls -l "$out"
       - uses: actions/upload-artifact@v4
         with:
           name: db-backup
