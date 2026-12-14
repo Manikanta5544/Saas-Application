@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/useAuth';
 import { WorkspaceAPI } from '../lib/api';
+import { useTitle } from '../ui/useTitle';
 import { AuthFrame } from './AuthFrame';
 
 /** A signed-in account with no workspace. Joins by invitation if one matches the confirmed email,
  *  otherwise lets the person start their own workspace. */
 export function Onboarding() {
+  useTitle('Set up your workspace');
   const { user, refreshUser, signOut } = useAuth();
   const [phase, setPhase] = useState<'checking' | 'choose'>('checking');
   const [name, setName] = useState('');

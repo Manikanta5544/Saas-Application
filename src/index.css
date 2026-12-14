@@ -345,3 +345,24 @@ a { color: var(--ink); text-underline-offset: 2px; }
 .fine a:hover, .check a:hover { text-decoration-color: currentColor; }
 .invite-form .select { min-height: 44px; }
 @media (prefers-color-scheme: dark) { .btn-danger, .toast[data-kind='error'] { color: #0e1117; } }
+
+/* ------------------------------------------------------ patch: entry screens */
+.pw { position: relative; }
+.pw .input { padding-right: 46px; }
+.pw-toggle { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+.pw-toggle:hover { background: var(--sunken); color: var(--ink); }
+.rule { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--muted); }
+.rule svg { opacity: 0.35; }
+.rule[data-met] { color: var(--ok); }
+.rule[data-met] svg { opacity: 1; }
+.status-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
+.auth-story { background: linear-gradient(180deg, var(--canvas), var(--sunken)); }
+.auth-card { gap: 22px; }
+.auth-card > .fine:last-child { padding-top: 6px; border-top: 1px solid var(--line); }
+.rules li { grid-template-columns: 1fr; }
+@media (max-width: 900px) {
+  .auth-story { padding: 24px; gap: 20px; justify-content: flex-start; }
+  .auth-headline { font-size: 1.75rem; max-width: none; }
+  .auth-lede { display: none; }
+  .auth-panel { align-items: start; padding-top: 28px; }
+}

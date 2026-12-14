@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
 import { AuthService } from '../lib/auth';
 import { Captcha, CAPTCHA_SITE_KEY } from '../ui/Captcha';
+import { useTitle } from '../ui/useTitle';
 import { AuthFrame } from './AuthFrame';
 
 export function ForgotPassword() {
+  useTitle('Reset password');
   const [email, setEmail] = useState('');
   const [captcha, setCaptcha] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -42,7 +44,7 @@ export function ForgotPassword() {
           <form onSubmit={submit} noValidate>
             <div className="field">
               <label className="label" htmlFor="fp-email">Email</label>
-              <input id="fp-email" className="input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <input id="fp-email" className="input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
             </div>
             <Captcha onToken={onToken} />
             {error && <p className="form-error" role="alert">{error}</p>}

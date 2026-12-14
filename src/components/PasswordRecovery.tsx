@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { AuthService } from '../lib/auth';
 import { passwordProblem, PASSWORD_MIN } from '../lib/password';
 import { useAuth } from '../contexts/useAuth';
+import { PasswordField } from '../ui/PasswordField';
+import { useTitle } from '../ui/useTitle';
 import { AuthFrame } from './AuthFrame';
 
 /** Shown after the user opens a reset-password email. They hold a recovery session, nothing else. */
 export function PasswordRecovery() {
   const { finishRecovery, user } = useAuth();
+  useTitle('New password');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +38,7 @@ export function PasswordRecovery() {
       <form onSubmit={submit} noValidate>
         <div className="field">
           <label className="label" htmlFor="np">New password</label>
-          <input id="np" className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required />
+          <PasswordField id="np" value={password} onChange={setPassword} autoComplete="new-password" autoFocus />
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="btn btn-primary btn-block" type="submit" disabled={busy || !password}>

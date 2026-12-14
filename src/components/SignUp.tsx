@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AuthService } from '../lib/auth';
 import { passwordProblem, PASSWORD_MIN } from '../lib/password';
+import { Check, MailCheck } from 'lucide-react';
+import { PasswordField } from '../ui/PasswordField';
+import { useTitle } from '../ui/useTitle';
 import { Captcha, CAPTCHA_SITE_KEY } from '../ui/Captcha';
 import { AuthFrame, LegalLinks } from './AuthFrame';
 
 export function SignUp() {
+  useTitle('Create account');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
@@ -44,14 +48,17 @@ export function SignUp() {
       <form onSubmit={submit} noValidate>
         <div className="field">
           <label className="label" htmlFor="su-email">Email</label>
-          <input id="su-email" className="input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" required />
+          <input id="su-email" className="input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoFocus required />
         </div>
         <div className="field">
           <div className="field-row">
             <label className="label" htmlFor="su-password">Password</label>
-            <span className="hint">{PASSWORD_MIN}+ characters</span>
           </div>
-          <input id="su-password" className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordField id="su-password" value={password} onChange={setPassword} autoComplete="new-password" describedBy="su-rule" />
+          <p id="su-rule" className="rule" data-met={password.length >= PASSWORD_MIN ? '' : undefined}>
+            <Check size={14} aria-hidden="true" />
+            {password.length >= PASSWORD_MIN ? 'Long enough' : `${Math.max(0, PASSWORD_MIN - password.length)} more characters needed`}
+          </p>
         </div>
         <label className="check">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
@@ -73,6 +80,7 @@ export function SignUp() {
 const COOLDOWN = 45;
 
 function CheckEmail({ email }: { email: string }) {
+  useTitle('Check your email');
   const [left, setLeft] = useState(COOLDOWN);
   const [note, setNote] = useState('');
   useEffect(() => {
@@ -94,6 +102,7 @@ function CheckEmail({ email }: { email: string }) {
 
   return (
     <AuthFrame>
+      <div className="status-icon" aria-hidden="true"><MailCheck size={26} /></div>
       <div>
         <h2>Check your email</h2>
         <p className="fine" style={{ marginTop: 6 }}>

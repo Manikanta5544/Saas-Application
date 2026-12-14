@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/useAuth';
+import { PasswordField } from '../ui/PasswordField';
+import { useTitle } from '../ui/useTitle';
 import { AuthFrame, LegalLinks } from './AuthFrame';
 import { DemoPicker, type DemoAccount } from './DemoPicker';
 
@@ -8,6 +10,7 @@ const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
 
 export function LoginForm() {
   const { signIn } = useAuth();
+  useTitle('Sign in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -63,6 +66,7 @@ export function LoginForm() {
                 type="email"
                 autoComplete="username"
                 inputMode="email"
+                autoFocus
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
@@ -76,15 +80,7 @@ export function LoginForm() {
                 </label>
                 <a className="fine" href="#/forgot">Forgot password?</a>
               </div>
-              <input
-                id="password"
-                className="input"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <PasswordField id="password" value={password} onChange={setPassword} autoComplete="current-password" />
             </div>
             {error && (
               <p className="form-error" role="alert">

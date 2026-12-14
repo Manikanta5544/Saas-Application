@@ -60,7 +60,7 @@ const fresh = (): State => ({ hasProfile: true, notes: [{ id: 'n1', title: 'Laun
 async function signIn(page: Page) {
   await page.goto('/');
   await page.getByLabel('Email').fill(admin.email);
-  await page.getByLabel('Password').fill('a-long-test-password');
+  await page.getByLabel('Password', { exact: true }).fill('a-long-test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 }
@@ -69,7 +69,7 @@ test('sign-up asks for consent and then tells the user to check email', async ({
   await mock(page, fresh());
   await page.goto('/#/signup');
   await page.getByLabel('Email').fill('new@x.dev');
-  await page.getByLabel('Password').fill('correct horse battery');
+  await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
   const submit = page.getByRole('button', { name: 'Create account' });
   await expect(submit).toBeDisabled();
   await page.getByRole('checkbox').check();
@@ -82,7 +82,7 @@ test('weak passwords are stopped before any request is made', async ({ page }) =
   await mock(page, state);
   await page.goto('/#/signup');
   await page.getByLabel('Email').fill('new@x.dev');
-  await page.getByLabel('Password').fill('short');
+  await page.getByLabel('Password', { exact: true }).fill('short');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('alert')).toContainText('at least 10');
@@ -103,7 +103,7 @@ test('an account without a workspace can start one', async ({ page }) => {
 async function signInRaw(page: Page) {
   await page.goto('/');
   await page.getByLabel('Email').fill(admin.email);
-  await page.getByLabel('Password').fill('a-long-test-password');
+  await page.getByLabel('Password', { exact: true }).fill('a-long-test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
