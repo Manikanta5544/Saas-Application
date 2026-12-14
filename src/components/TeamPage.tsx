@@ -6,6 +6,7 @@ import type { Invite, Role, Usage, UserProfile } from '../lib/supabase';
 import { ROLE_LABEL } from '../lib/roles';
 import { timeAgo } from '../lib/time';
 import { useToast } from '../ui/toast-context';
+import { Avatar } from '../ui/Avatar';
 import { ConfirmDialog } from './ConfirmDialog';
 
 export function TeamPage() {
@@ -86,13 +87,13 @@ export function TeamPage() {
   const admins = members.filter((m) => m.role === 'admin').length;
 
   return (
-    <div className="page">
-      <div className="main-head">
-        <h1>
-          Team
-          {usage && <span className="count">{usage.members} of {usage.member_limit} seats</span>}
-        </h1>
+    <div className="page wide">
+      <div className="page-head">
+        <div className="main-head">
+          <h1>Team</h1>
+        </div>
       </div>
+      <div className="page-main">
 
       {demo && <p className="callout" role="note">Demo workspaces are read-only here. Sign up with your own email to manage a real team.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -108,6 +109,7 @@ export function TeamPage() {
               const lastAdmin = m.role === 'admin' && admins <= 1;
               return (
                 <li key={m.id} className="row">
+                  <Avatar name={m.email} me={me} />
                   <div className="row-main">
                     <b>{m.email}{me && <span className="you"> (you)</span>}</b>
                     <span className="fine">Joined {timeAgo(m.created_at)}</span>
@@ -203,6 +205,28 @@ export function TeamPage() {
           </section>
         </>
       )}
+
+      </div>
+
+      <aside className="page-rail" aria-label="Seats">
+        <section className="panel">
+          <h2>Seats</h2>
+          {usage ? (
+            <>
+              <div className="usage"><b>{usage.members + usage.pending_invites}</b><span>of {usage.member_limit} in use</span></div>
+              <div className="meter" aria-hidden="true">
+                {Array.from({ length: usage.member_limit }, (_, i) => (
+                  <i key={i} data-on={i < usage.members ? '' : undefined} data-pending={i >= usage.members && i < usage.members + usage.pending_invites ? '' : undefined} />
+                ))}
+              </div>
+              <p className="panel-note">{usage.members} {usage.members === 1 ? 'person' : 'people'}{usage.pending_invites > 0 ? `, ${usage.pending_invites} invited` : ''}.</p>
+              {tenant?.subscription_plan === 'free' && <p className="panel-note">Pro raises the limit to 25 seats.</p>}
+            </>
+          ) : (
+            <div className="skeleton"><i /><i /></div>
+          )}
+        </section>
+      </aside>
 
       <ConfirmDialog
         open={removing !== null}

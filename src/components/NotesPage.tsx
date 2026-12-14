@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Minus, Plus, Search } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
-import { NotesAPI, TenantsAPI, PAGE_SIZE } from '../lib/api';
+import { NotesAPI, TeamAPI, TenantsAPI, PAGE_SIZE } from '../lib/api';
 import type { Note, Usage, Visibility } from '../lib/supabase';
 import { CAPABILITIES, ROLE_LABEL } from '../lib/roles';
 import { useToast } from '../ui/toast-context';
@@ -27,6 +27,8 @@ export function NotesPage() {
   const [debounced, setDebounced] = useState('');
   const [noteDialog, setNoteDialog] = useState<NoteDialogState>(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [authors, setAuthors] = useState<Record<string, string>>({});
+  const searchRef = useRef<HTMLInputElement>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const pending = useRef(new Map<string, { timer: number; run: () => Promise<void> }>());
   const seq = useRef(0);
@@ -56,6 +58,10 @@ export function NotesPage() {
     void load(debounced);
   }, [load, debounced]);
 
+  useEffect(() => {
+    TeamAPI.members().then((m) => setAuthors(Object.fromEntries(m.map((p) => [p.id, p.email])))).catch(() => undefined);
+  }, []);
+
   // Deletes that are still inside their undo window are committed when the page goes away.
   useEffect(() => {
     const queue = pending.current;
@@ -63,6 +69,21 @@ export function NotesPage() {
     window.addEventListener('pagehide', flush);
     return () => { window.removeEventListener('pagehide', flush); flush(); };
   }, []);
+
+  // "/" jumps to search and "n" starts a note, unless the person is typing or a dialog is open.
+  const dialogOpen = noteDialog !== null || upgradeOpen;
+  const canCreate = !loading && !!user && !(user.tenant?.subscription_plan !== 'pro' && (usage?.notes ?? notes.length) >= (user.tenant?.note_limit ?? 3));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || dialogOpen) return;
+      const el = e.target as HTMLElement;
+      if (el.closest('input, textarea, select, [contenteditable]')) return;
+      if (e.key === '/' && searchRef.current) { e.preventDefault(); searchRef.current.focus(); }
+      if (e.key === 'n' && canCreate) { e.preventDefault(); setNoteDialog({ note: null }); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dialogOpen, canCreate]);
 
   if (!user) return null;
   const isAdmin = user.profile?.role === 'admin';
@@ -149,9 +170,10 @@ export function NotesPage() {
             Notes
             {!loading && <span className="count">{searching ? `${total} found` : total}</span>}
           </h1>
-          <button className="btn btn-primary" onClick={() => setNoteDialog({ note: null })} disabled={isFull || loading}>
+          <button className="btn btn-primary" onClick={() => setNoteDialog({ note: null })} disabled={isFull || loading} aria-keyshortcuts="n">
             <Plus size={18} aria-hidden="true" />
             New note
+            <kbd className="kbd" aria-hidden="true">N</kbd>
           </button>
         </div>
 
@@ -167,7 +189,8 @@ export function NotesPage() {
             <div className="search">
               <Search size={18} aria-hidden="true" />
               <label className="sr-only" htmlFor="search">Search notes</label>
-              <input id="search" className="input" type="search" placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input id="search" ref={searchRef} className="input" type="search" placeholder="Search notes" aria-keyshortcuts="/" value={query} onChange={(e) => setQuery(e.target.value)} />
+              {!query && <kbd className="kbd kbd-search" aria-hidden="true">/</kbd>}
             </div>
           </div>
         )}
@@ -202,7 +225,7 @@ export function NotesPage() {
           </div>
         ) : (
           <>
-            <NotesList notes={shown} currentUserId={user.id} isAdmin={isAdmin} onEdit={(note) => setNoteDialog({ note })} onDelete={removeNote} />
+            <NotesList notes={shown} currentUserId={user.id} isAdmin={isAdmin} authors={authors} onEdit={(note) => setNoteDialog({ note })} onDelete={removeNote} />
             {notes.length < total && (
               <div className="more">
                 <button className="btn btn-secondary" onClick={() => void loadMore()} disabled={more}>

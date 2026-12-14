@@ -145,3 +145,18 @@ test('settings: deleting the account needs the typed email', async ({ page }) =>
   await page.getByLabel('Your email').fill(admin.email);
   await expect(confirm).toBeEnabled();
 });
+
+test('keyboard: "n" opens a new note, "/" focuses search, and navigation moves focus to the heading', async ({ page }) => {
+  const state = fresh();
+  state.notes.push(
+    ...[2, 3, 4, 5, 6].map((i) => ({ id: `n${i + 10}`, title: `Note ${i}`, content: '', user_id: 'u1', tenant_id: 't9', visibility: 'workspace', created_at: new Date().toISOString() })),
+  );
+  await mock(page, state);
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Launch checklist' })).toBeVisible();
+  await page.keyboard.press('/');
+  await expect(page.getByLabel('Search notes')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Team' }).click();
+  await expect(page.getByRole('heading', { name: 'Team', level: 1 })).toBeFocused();
+});

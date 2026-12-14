@@ -41,7 +41,6 @@ export function SettingsPage() {
   return (
     <div className="page">
       <div className="main-head"><h1>Settings</h1></div>
-
       <section className="card" aria-labelledby="acct-h">
         <h2 id="acct-h" className="card-title">Account</h2>
         <dl className="facts">

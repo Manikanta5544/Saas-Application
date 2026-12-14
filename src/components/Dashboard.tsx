@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { ROLE_LABEL } from '../lib/roles';
@@ -11,11 +12,25 @@ import { TeamPage } from './TeamPage';
 import { ActivityPage } from './ActivityPage';
 import { SettingsPage } from './SettingsPage';
 import { Privacy, Terms } from './Legal';
+import { useTitle } from '../ui/useTitle';
 
 export function Dashboard() {
   const { user, signOut } = useAuth();
   const { toasts, push, dismiss } = useToasts();
   const [route] = useRoute();
+  const first = useRef(true);
+  const current = ['/', '/team', '/activity', '/settings'].includes(route) ? route : '/';
+  const label = { '/': 'Notes', '/team': 'Team', '/activity': 'Activity', '/settings': 'Settings' }[current];
+  useTitle(`${label} · ${user?.tenant?.name ?? ''}`.replace(/ · $/, ''));
+
+  // After a navigation, move focus to the page heading so keyboard and screen-reader users land on the new content.
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const h = document.querySelector<HTMLElement>('#main h1');
+    h?.setAttribute('tabindex', '-1');
+    h?.focus({ preventScroll: true });
+  }, [current]);
+
   if (!user) return null;
 
   if (route === '/privacy') return <Privacy />;
@@ -30,7 +45,6 @@ export function Dashboard() {
     ...(role === 'admin' ? [{ to: '/activity', label: 'Activity' }] : []),
     { to: '/settings', label: 'Settings' },
   ];
-  const current = links.some((l) => l.to === route) ? route : '/';
 
   return (
     <ToastContext.Provider value={push}>
@@ -40,6 +54,7 @@ export function Dashboard() {
             <p>Demo workspace: data resets every night, so keep anything private out.</p>
           </div>
         )}
+        <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); const h = document.querySelector<HTMLElement>('#main h1'); h?.setAttribute('tabindex', '-1'); h?.focus(); }}>Skip to content</a>
         <header className="app-bar">
           <div className="app-bar-inner">
             <div className="bar-left">
@@ -69,10 +84,12 @@ export function Dashboard() {
           </nav>
         </header>
 
-        {current === '/' && <NotesPage />}
-        {current === '/team' && <TeamPage />}
-        {current === '/activity' && <ActivityPage />}
-        {current === '/settings' && <SettingsPage />}
+        <main id="main">
+          {current === '/' && <NotesPage />}
+          {current === '/team' && <TeamPage />}
+          {current === '/activity' && <ActivityPage />}
+          {current === '/settings' && <SettingsPage />}
+        </main>
 
         <ToastRegion toasts={toasts} onDismiss={dismiss} />
       </div>
