@@ -1,0 +1,74 @@
+From 2f1a29208caf5f86f9ad05dc98117ce5ecb0226f Mon Sep 17 00:00:00 2001
+From: Kasani Manikanta <noreply@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 11:42:21 +0530
+Subject: [PATCH] chore(web): replace the Vite favicon, add theme-color,
+ robots.txt and a noscript message
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019Ldo8NktdxKkLE63GZfQrZ
+---
+ index.html         | 5 ++++-
+ public/favicon.svg | 8 ++++++++
+ public/robots.txt  | 3 +++
+ public/vite.svg    | 1 -
+ 4 files changed, 15 insertions(+), 2 deletions(-)
+ create mode 100644 public/favicon.svg
+ create mode 100644 public/robots.txt
+ delete mode 100644 public/vite.svg
+
+diff --git a/index.html b/index.html
+index 25c761b..66bb0b9 100644
+--- a/index.html
++++ b/index.html
+@@ -2,14 +2,17 @@
+ <html lang="en">
+   <head>
+     <meta charset="UTF-8" />
+-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
++    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+     <meta name="color-scheme" content="light dark" />
++    <meta name="theme-color" content="#eef0f4" media="(prefers-color-scheme: light)" />
++    <meta name="theme-color" content="#0e1117" media="(prefers-color-scheme: dark)" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <meta name="description" content="Multi-tenant notes SaaS: tenant isolation with Postgres row level security, role-based access and a Free/Pro plan." />
+     <title>NotesApp: private notebooks for every team</title>
+   </head>
+   <body>
+     <div id="root"></div>
++    <noscript>NotesApp needs JavaScript to run. Please enable it and reload.</noscript>
+     <script type="module" src="/src/main.tsx"></script>
+   </body>
+ </html>
+diff --git a/public/favicon.svg b/public/favicon.svg
+new file mode 100644
+index 0000000..d9a8382
+--- /dev/null
++++ b/public/favicon.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
++  <style>
++    .a { stroke: #161a23; } .b { fill: #161a23; }
++    @media (prefers-color-scheme: dark) { .a { stroke: #e9ebf1; } .b { fill: #e9ebf1; } }
++  </style>
++  <rect class="a" x="3" y="3" width="13" height="13" rx="3" stroke-width="2" />
++  <rect class="b" x="8" y="8" width="13" height="13" rx="3" />
++</svg>
+diff --git a/public/robots.txt b/public/robots.txt
+new file mode 100644
+index 0000000..aa86ef5
+--- /dev/null
++++ b/public/robots.txt
+@@ -0,0 +1,3 @@
++User-agent: *
++Allow: /
++Disallow: /api/
+diff --git a/public/vite.svg b/public/vite.svg
+deleted file mode 100644
+index 07ebf66..0000000
+--- a/public/vite.svg
++++ /dev/null
+@@ -1 +0,0 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#2563eb"/><path d="M9 8h10l4 4v12H9z" fill="#fff"/><path d="M12 15h8M12 19h8" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/></svg>
+-- 
+2.43.0
+
