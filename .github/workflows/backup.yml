@@ -27,9 +27,25 @@ jobs:
           if [ -z "${BACKUP_PASSPHRASE:-}" ]; then
             echo "::error::Repository secret BACKUP_PASSPHRASE is missing. Add a long random passphrase and store a copy in a password manager."; exit 1
           fi
+          # Clean up common paste mistakes: surrounding quotes or spaces, a trailing newline or CR.
+          url="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e "s/^[[:space:]\"']*//" -e "s/[[:space:]\"']*\$//")"
+          case "$url" in
+            postgres://*|postgresql://*) ;;
+            *) echo "::error::SUPABASE_DB_URL must start with postgresql:// (the value does not look like a connection URL). Paste only the connection string, not a psql command or key=value text."; exit 1 ;;
+          esac
+          case "$url" in
+            *'[YOUR-PASSWORD]'*|*'[PASSWORD]'*) echo "::error::SUPABASE_DB_URL still contains the [YOUR-PASSWORD] placeholder. Replace it with your database password (URL-encode special characters)."; exit 1 ;;
+          esac
+          host="$(printf '%s' "$url" | sed -E 's#^[a-z]+://([^@]*@)?([^:/?]+).*#\2#')"
+          echo "Connecting to host: $host"
+          case "$host" in
+            db.*.supabase.co) echo "::error::That is the direct connection host, which is IPv6-only and unreachable from GitHub runners. Use the Session pooler string (host like aws-0-<region>.pooler.supabase.com)."; exit 1 ;;
+          esac
+          PG=/usr/lib/postgresql/17/bin
+          "$PG/pg_isready" --dbname="$url" --timeout=15 || { echo "::error::Cannot reach $host. Check the host and port 5432, and that the project is not paused."; exit 1; }
           out="backup-$(date -u +%F).sql.gz.gpg"
           # Dump to a file first so a failed dump can never be encrypted into an empty-looking backup.
-          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" --no-owner --no-privileges \
+          "$PG/pg_dump" --dbname="$url" --no-owner --no-privileges \
             --schema=public --schema=auth --exclude-table=auth.audit_log_entries --exclude-table=auth.sessions --exclude-table=auth.refresh_tokens \
             --file=dump.sql
           test -s dump.sql
