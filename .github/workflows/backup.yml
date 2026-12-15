@@ -41,6 +41,11 @@ jobs:
           case "$host" in
             db.*.supabase.co) echo "::error::That is the direct connection host, which is IPv6-only and unreachable from GitHub runners. Use the Session pooler string (host like aws-0-<region>.pooler.supabase.com)."; exit 1 ;;
           esac
+          # pg_dump needs a session-mode connection. The transaction pooler (port 6543) cannot run it,
+          # but it is the same host and user on port 5432, so switch automatically.
+          case "$url" in
+            *:6543/*) url="${url/:6543\//:5432/}"; echo "::notice::SUPABASE_DB_URL used the transaction pooler (6543); using the session pooler (5432) for the dump." ;;
+          esac
           PG=/usr/lib/postgresql/17/bin
           "$PG/pg_isready" --dbname="$url" --timeout=15 || { echo "::error::Cannot reach $host. Check the host and port 5432, and that the project is not paused."; exit 1; }
           out="backup-$(date -u +%F).sql.gz.gpg"
@@ -53,7 +58,7 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$out" dump.sql.gz
           rm -f dump.sql.gz
           ls -l "$out"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: db-backup
           path: backup-*.gpg

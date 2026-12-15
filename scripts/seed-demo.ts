@@ -28,6 +28,25 @@ if (!url || !serviceKey) {
   process.exit(1);
 }
 
+// Catch the most common mix-up early: the public (anon / publishable) key in the secret slot.
+function keyProblem(key: string): string {
+  if (key.startsWith('sb_publishable_')) return 'that is the publishable (public) key';
+  if (key.startsWith('sb_secret_')) return '';
+  const part = key.split('.')[1];
+  if (!part) return 'it is not a Supabase API key';
+  try {
+    const role = JSON.parse(Buffer.from(part, 'base64url').toString('utf8')).role;
+    return role === 'service_role' ? '' : `that key's role is "${String(role)}", not service_role`;
+  } catch {
+    return 'it is not a Supabase API key';
+  }
+}
+const problem = keyProblem(serviceKey);
+if (problem) {
+  console.error(`SUPABASE_SERVICE_ROLE_KEY must be the secret / service_role key: ${problem}. Copy it from Project Settings > API Keys.`);
+  process.exit(1);
+}
+
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
 // Same file the login page uses: every demo account has its own password defined in one place.
