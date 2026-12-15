@@ -3,12 +3,14 @@ import { useAuth } from '../contexts/useAuth';
 import { WorkspaceAPI } from '../lib/api';
 import { useToast } from '../ui/toast-context';
 import { Dialog } from '../ui/Dialog';
+import { getTheme, setTheme, type Theme } from '../lib/theme';
 
 export function SettingsPage() {
   const { user, signOutEverywhere, signOut } = useAuth();
   const toast = useToast();
   const [busy, setBusy] = useState<'' | 'export' | 'all'>('');
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(getTheme());
   const demo = !!user?.tenant?.is_demo;
   if (!user) return null;
 
@@ -48,6 +50,18 @@ export function SettingsPage() {
           <div><dt>Workspace</dt><dd>{user.tenant?.name}</dd></div>
           <div><dt>Role</dt><dd>{user.profile?.role === 'admin' ? 'Admin' : 'Member'}</dd></div>
         </dl>
+      </section>
+
+      <section className="card" aria-labelledby="look-h">
+        <h2 id="look-h" className="card-title">Appearance</h2>
+        <fieldset className="segmented" style={{ margin: 0 }} aria-label="Theme">
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <label key={t}>
+              <input type="radio" name="theme" value={t} checked={theme === t} onChange={() => { setTheme(t); setThemeState(t); }} />
+              <span>{t === 'system' ? 'Match device' : t === 'light' ? 'Light' : 'Dark'}</span>
+            </label>
+          ))}
+        </fieldset>
       </section>
 
       <section className="card" aria-labelledby="sec-h">

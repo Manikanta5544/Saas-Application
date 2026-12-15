@@ -34,6 +34,9 @@ export function NotesList({ notes, currentUserId, isAdmin, authors, onEdit, onDe
                 <time dateTime={note.created_at} title={new Date(note.created_at).toLocaleString()}>
                   {timeAgo(note.created_at)}
                 </time>
+                {new Date(note.updated_at).getTime() - new Date(note.created_at).getTime() > 60_000 && (
+                  <em className="edited" title={new Date(note.updated_at).toLocaleString()}>edited {timeAgo(note.updated_at)}</em>
+                )}
               </div>
             </div>
             {(mine || isAdmin) && (

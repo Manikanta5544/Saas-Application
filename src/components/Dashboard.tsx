@@ -13,12 +13,26 @@ import { ActivityPage } from './ActivityPage';
 import { SettingsPage } from './SettingsPage';
 import { Privacy, Terms } from './Legal';
 import { useTitle } from '../ui/useTitle';
+import { Dialog } from '../ui/Dialog';
+import { useState } from 'react';
 
 export function Dashboard() {
   const { user, signOut } = useAuth();
   const { toasts, push, dismiss } = useToasts();
   const [route] = useRoute();
   const first = useRef(true);
+  const [help, setHelp] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      setHelp(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const current = ['/', '/team', '/activity', '/settings'].includes(route) ? route : '/';
   const label = { '/': 'Notes', '/team': 'Team', '/activity': 'Activity', '/settings': 'Settings' }[current];
   useTitle(`${label} · ${user?.tenant?.name ?? ''}`.replace(/ · $/, ''));
@@ -91,6 +105,21 @@ export function Dashboard() {
           {current === '/settings' && <SettingsPage />}
         </main>
 
+        <footer className="foot">
+          <button onClick={() => setHelp(true)} aria-keyshortcuts="?">Keyboard shortcuts</button> · <a href="#/terms">Terms</a> · <a href="#/privacy">Privacy</a>
+        </footer>
+        <Dialog open={help} onClose={() => setHelp(false)} labelledBy="help-title" width={400}>
+          <div style={{ display: 'grid', gap: 16 }}>
+            <h2 id="help-title">Keyboard shortcuts</h2>
+            <ul className="shortcuts">
+              <li><span>New note</span><kbd className="kbd">N</kbd></li>
+              <li><span>Search notes</span><kbd className="kbd">/</kbd></li>
+              <li><span>This list</span><kbd className="kbd">?</kbd></li>
+              <li><span>Close a dialog</span><kbd className="kbd">Esc</kbd></li>
+            </ul>
+            <div className="dialog-actions"><button className="btn btn-secondary" onClick={() => setHelp(false)}>Close</button></div>
+          </div>
+        </Dialog>
         <ToastRegion toasts={toasts} onDismiss={dismiss} />
       </div>
     </ToastContext.Provider>

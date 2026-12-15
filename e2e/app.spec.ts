@@ -160,3 +160,16 @@ test('keyboard: "n" opens a new note, "/" focuses search, and navigation moves f
   await page.getByRole('link', { name: 'Team' }).click();
   await expect(page.getByRole('heading', { name: 'Team', level: 1 })).toBeFocused();
 });
+
+test('"?" lists the shortcuts and the theme choice is applied and remembered', async ({ page }) => {
+  await mock(page, fresh());
+  await signIn(page);
+  await page.keyboard.press('?');
+  await expect(page.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});

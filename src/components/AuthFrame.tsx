@@ -14,6 +14,7 @@ export function AuthFrame({ children, showStory = true }: { children: ReactNode;
       {showStory && (
         <section className="auth-story">
           <Brand />
+          <div className="auth-story-body">
           <div>
             <h1 className="auth-headline">A private notebook for every team.</h1>
             <p className="auth-lede">
@@ -29,6 +30,7 @@ export function AuthFrame({ children, showStory = true }: { children: ReactNode;
               </li>
             ))}
           </ul>
+          </div>
         </section>
       )}
       <main className="auth-panel">
