@@ -28,3 +28,6 @@ dist-ssr
 
 playwright-report
 test-results
+
+# patch files are applied with git am, never committed
+*.patch
