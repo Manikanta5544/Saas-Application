@@ -445,3 +445,30 @@ a { color: var(--ink); text-underline-offset: 2px; }
 .shortcuts .kbd { opacity: 1; height: 24px; min-width: 24px; font-size: 0.8125rem; }
 .foot { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; font-size: 0.8125rem; color: var(--muted); }
 .foot button { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* --- Polish: page frame, footer, selects, plan tag --- */
+.tenant-root { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.tenant-root > main { flex: 1 0 auto; }
+.foot {
+  flex: none; width: 100%; max-width: none; box-sizing: border-box; margin: 24px 0 0; padding: 20px 24px 28px;
+  display: flex; gap: 20px; flex-wrap: wrap; align-items: center;
+  border-top: 1px solid var(--line);
+}
+.foot a, .foot button { color: var(--muted); text-decoration: none; }
+.foot a:hover, .foot button:hover { color: var(--ink); text-decoration: underline; }
+@media (min-width: 1249px) { .foot { padding-inline: calc((100% - 1200px) / 2 + 24px); } }
+
+.select {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  font-size: 0.9375rem;
+}
+.select:disabled { cursor: not-allowed; opacity: 0.7; }
+
+.plan-tag {
+  padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.4; color: var(--muted);
+}
+.plan-tag[data-plan='pro'] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }

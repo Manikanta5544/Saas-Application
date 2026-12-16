@@ -106,7 +106,9 @@ export function Dashboard() {
         </main>
 
         <footer className="foot">
-          <button onClick={() => setHelp(true)} aria-keyshortcuts="?">Keyboard shortcuts</button> · <a href="#/terms">Terms</a> · <a href="#/privacy">Privacy</a>
+          <button onClick={() => setHelp(true)} aria-keyshortcuts="?">Keyboard shortcuts</button>
+          <a href="#/terms">Terms</a>
+          <a href="#/privacy">Privacy</a>
         </footer>
         <Dialog open={help} onClose={() => setHelp(false)} labelledBy="help-title" width={400}>
           <div style={{ display: 'grid', gap: 16 }}>
