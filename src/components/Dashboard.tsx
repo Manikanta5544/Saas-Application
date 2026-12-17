@@ -35,7 +35,8 @@ export function Dashboard() {
   }, []);
   const current = ['/', '/team', '/activity', '/settings'].includes(route) ? route : '/';
   const label = { '/': 'Notes', '/team': 'Team', '/activity': 'Activity', '/settings': 'Settings' }[current];
-  useTitle(`${label} · ${user?.tenant?.name ?? ''}`.replace(/ · $/, ''));
+  const legal = { '/privacy': 'Privacy notice', '/terms': 'Terms of use' }[route];
+  useTitle(legal ?? label ?? 'Notes', legal ? 'NotesApp' : (user?.tenant?.name ?? 'NotesApp'));
 
   // After a navigation, move focus to the page heading so keyboard and screen-reader users land on the new content.
   useEffect(() => {

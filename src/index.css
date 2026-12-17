@@ -18,6 +18,8 @@
 
   --primary: #161a23;
   --primary-ink: #ffffff;
+  --brand: #3347d6;
+  --brand-ink: #ffffff;
   --accent: #3347d6;
   --accent-ink: #ffffff;
   --accent-soft: #e7eafc;
@@ -44,6 +46,8 @@
     --line-strong: #3a4252;
     --primary: #e9ebf1;
     --primary-ink: #0e1117;
+    --brand: #8f9cff;
+    --brand-ink: #0e1117;
     --accent: #8f9cff;
     --accent-ink: #0e1117;
     --accent-soft: #232a57;
@@ -67,6 +71,8 @@
     --line-strong: #3a4252;
     --primary: #e9ebf1;
     --primary-ink: #0e1117;
+    --brand: #8f9cff;
+    --brand-ink: #0e1117;
     --accent: #8f9cff;
     --accent-ink: #0e1117;
     --accent-soft: #232a57;
@@ -157,7 +163,7 @@ textarea.input { resize: vertical; min-height: 140px; }
   border-right: 1px solid var(--line);
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 700 1.25rem/1 var(--font-display); letter-spacing: -0.02em; }
-.brand svg { color: var(--accent); }
+.brand svg { flex: none; }
 .auth-headline { font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 700; max-width: 14ch; }
 .auth-lede { margin-top: 18px; max-width: 46ch; color: var(--muted); font-size: 1rem; }
 .rules { margin: 0; padding: 0; list-style: none; display: grid; max-width: 52ch; }

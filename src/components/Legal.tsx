@@ -1,8 +1,10 @@
 import { Brand } from '../ui/Brand';
+import { useTitle } from '../ui/useTitle';
 
 const CONTACT = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) || '';
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
+  useTitle(title);
   return (
     <div className="auth-root legal">
       <header className="legal-bar"><a href="#/" aria-label="Back to the app"><Brand /></a></header>

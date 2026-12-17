@@ -1,10 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none">
-  <style>
-    .t { fill: #3347d6; } .s { fill: #fff; } .l { stroke: #3347d6; }
-    @media (prefers-color-scheme: dark) { .t { fill: #8f9cff; } .s { fill: #0e1117; } .l { stroke: #8f9cff; } }
-  </style>
-  <rect class="t" width="28" height="28" rx="7" />
-  <rect class="s" x="11" y="6" width="11" height="13" rx="2.5" opacity=".5" />
-  <rect class="s" x="6" y="9.5" width="12" height="13" rx="2.5" />
-  <path class="l" d="M9 14.25h6M9 17.75h3.5" stroke-width="1.6" stroke-linecap="round" />
+  <rect width="28" height="28" rx="8" fill="#3347d6" />
+  <rect x="11.5" y="5.5" width="11" height="13" rx="3" fill="#fff" opacity=".45" />
+  <rect x="5.5" y="9.5" width="13" height="13" rx="3" fill="#fff" />
+  <path d="M9 14.5h6M9 18h3.5" stroke="#3347d6" stroke-width="2" stroke-linecap="round" />
 </svg>
