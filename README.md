@@ -46,3 +46,18 @@ Browser tests (mocked Supabase, no secrets): `npx playwright install chromium &&
 CI runs all of it, and repeats the SQL tests on a real local Supabase stack.
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
+## Production-readiness note
+
+This repository is a production-shaped reference application, not a substitute for a production operating process or
+SLA. Before accepting real customer data, complete and record the following:
+
+- Review every item in the [security known limits](docs/SECURITY.md#known-limits-read-before-launching-to-real-customers),
+  including MFA, payments, staging isolation, email delivery, and incident/error handling.
+- Apply migrations before the application code that depends on them, run the SQL and browser suites, and verify the
+  live deployment with the smoke test.
+- Keep the service-role key out of browser and Vercel environments. Use least-privilege credentials for GitHub Actions,
+  rotate exposed credentials, and store backup passphrases outside Git.
+- Perform a backup restore drill, assign on-call and incident-response ownership, and configure external uptime and
+  error alerting beyond the included free-tier health checks.
+- Define and document data retention, deletion, support, billing, and incident communication policies before launch.
